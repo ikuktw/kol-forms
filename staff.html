@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>艾可國際｜KOL勞報單內部作業</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#202124; --mute:#5f6368; --line:#dadce0; --bg:#f6f7f9; --accent:#1a5f4a; --warn:#b3261e; --soft:#e8f3ef; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:16px 14px 60px; }
+  header { padding:8px 2px 10px; display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; }
+  header .co { font-size:13px; color:var(--mute); }
+  header h1 { margin:2px 0 0; font-size:21px; }
+  header .me { font-size:13px; color:var(--mute); text-align:right; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  label.f { display:block; margin:10px 0 4px; font-weight:600; font-size:14px; }
+  input[type=text], input[type=email], input[type=tel], input[type=date], input[type=search], select, textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  textarea { min-height:70px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button { font:inherit; border:0; border-radius:9px; padding:10px 16px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .primary { background:var(--accent); color:#fff; font-weight:700; }
+  .danger { background:var(--warn); color:#fff; font-weight:700; }
+  .ghost { background:#eef0f2; color:var(--ink); padding:7px 12px; font-size:13px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tabs button { background:#e4e7ea; }
+  .tabs button.on { background:var(--accent); color:#fff; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 4px; }
+  .chips button { padding:5px 11px; font-size:13px; background:#fff; border:1px solid var(--line); border-radius:20px; }
+  .chips button.on { background:var(--soft); border-color:var(--accent); color:var(--accent); font-weight:700; }
+  .case .top { display:flex; justify-content:space-between; gap:10px; cursor:pointer; }
+  .case .t1 { font-weight:700; }
+  .case .t2 { color:var(--mute); font-size:13px; }
+  .badge { font-size:12px; padding:2px 9px; border-radius:20px; white-space:nowrap; align-self:flex-start; }
+  .s-待KOL填寫 { background:#fef7e0; } .s-待主管審核 { background:#fce8e6; } .s-已核准待立帳 { background:#e8f0fe; }
+  .s-已立帳待付款 { background:#e6f4ea; } .s-已付款 { background:#d2e3fc; } .s-已作廢 { background:#eee; color:#777; }
+  dl.kv { display:grid; grid-template-columns:96px 1fr; gap:4px 10px; margin:10px 0 0; font-size:14px; }
+  dl.kv dt { color:var(--mute); } dl.kv dd { margin:0; white-space:pre-wrap; word-break:break-word; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .hint { color:var(--mute); font-size:13px; margin:6px 0 0; }
+  .err { color:var(--warn); font-size:14px; margin-top:8px; white-space:pre-wrap; }
+  .ok { color:var(--accent); font-size:14px; margin-top:8px; white-space:pre-wrap; }
+  .hidden { display:none !important; }
+  .center { text-align:center; padding:40px 10px; color:var(--mute); }
+  .empty { text-align:center; color:var(--mute); padding:24px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><div class="co" id="co">艾可國際股份有限公司</div><h1>KOL 勞報單內部作業</h1></div>
+    <div class="me hidden" id="meBox"><span id="meEmail"></span><br><span id="meRoles"></span>　<button class="ghost" id="logoutBtn">登出</button></div>
+  </header>
+
+  <div id="loading" class="center">載入中…</div>
+
+  <!-- 登入 -->
+  <div id="loginView" class="card hidden">
+    <b>同仁登入</b>
+    <p class="hint">輸入你在「設定」分頁登記的 Email，系統會寄 6 位數驗證碼給你。</p>
+    <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email">
+    <button class="primary" id="sendBtn" style="width:100%;margin-top:10px">寄送驗證碼</button>
+    <div id="codeBox" class="hidden" style="margin-top:12px">
+      <input type="tel" id="loginCode" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數驗證碼" autocomplete="one-time-code">
+      <button class="primary" id="verifyBtn" style="width:100%;margin-top:10px">登入</button>
+    </div>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <!-- 主畫面 -->
+  <div id="mainView" class="hidden">
+    <div class="tabs">
+      <button id="tabList" class="on">案件</button>
+      <button id="tabNew" class="hidden">＋ 新增案件</button>
+      <button id="tabRefresh" class="ghost" style="margin-left:auto">重新整理</button>
+    </div>
+
+    <div id="listView">
+      <input type="search" id="q" placeholder="搜尋 KOL、專案、案件編號">
+      <div class="chips" id="chips"></div>
+      <div id="list"></div>
+    </div>
+
+    <div id="newView" class="card hidden">
+      <b>新增 KOL 案件</b>
+      <label class="f">部門／品牌</label><select id="nDept"></select>
+      <label class="f">KOL</label>
+      <select id="nKol"><option value="">（新的 KOL，下面輸入姓名與 Email）</option></select>
+      <div class="row2">
+        <div><label class="f">KOL 姓名</label><input type="text" id="nName"></div>
+        <div><label class="f">KOL Email（驗證碼寄到這裡）</label><input type="email" id="nEmail"></div>
+      </div>
+      <label class="f">專案名稱</label><input type="text" id="nProject">
+      <div class="row2">
+        <div><label class="f">合作期間起</label><input type="date" id="nStart"></div>
+        <div><label class="f">合作期間迄</label><input type="date" id="nEnd"></div>
+      </div>
+      <label class="f">專案內容</label><textarea id="nContent" placeholder="例如：IG 貼文 1 則＋限動 3 則"></textarea>
+      <div class="row2">
+        <div><label class="f">報酬金額（含稅）</label><input type="tel" id="nAmount" inputmode="numeric"></div>
+        <div><label class="f">所得類別（KOL 可改）</label>
+          <select id="nCat"><option value="9B">9B 稿費</option><option value="9A">9A 執行業務</option><option value="50">50 兼職薪資</option></select></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="nSend"> 建立後直接寄邀請信給 KOL</label>
+      <button class="primary" id="createBtn" style="width:100%;margin-top:12px">建立案件</button>
+      <div class="err" id="newErr"></div>
+      <div id="newDone" class="hidden" style="margin-top:12px">
+        <div class="ok" id="newOk"></div>
+        <textarea id="newMsg" readonly style="margin-top:6px;min-height:96px"></textarea>
+        <button class="ghost" id="copyNew" style="margin-top:6px">複製訊息（貼到 LINE／IG 傳給 KOL）</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* google.script.run 相容層：改用 fetch 呼叫 Apps Script API（不帶 cookie，不受 Google 登入狀態影響） */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyV6l595P6dAM4IFIW6mxqvjhPypybUdN5sSZ7OqiEbErnIJ8bmuq9nSTrsxSzatE5E/exec';
+  function runner(ok, fail) {
+    return new Proxy({}, { get: function (_, k) {
+      if (k === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+      if (k === 'withFailureHandler') return function (f) { return runner(ok, f); };
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: k, args: args }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j.ok) { if (ok) ok(j.data); } else if (fail) fail(new Error(j.error)); })
+          .catch(function () { if (fail) fail(new Error('網路連線失敗，請稍後再試。')); });
+      };
+    } });
+  }
+  window.google = { script: { run: runner(null, null) } };
+  window.QP = function (k) { return (new URLSearchParams(location.search).get(k) || '').replace(/[^A-Za-z0-9@._+-]/g, ''); };
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => 'NT$ ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const ROLE = { marketing: '行銷', approvers: '主管', accountant: '會計', cashier: '出納' };
+const STATUSES = ['待KOL填寫', '待主管審核', '已核准待立帳', '已立帳待付款', '已付款', '已作廢'];
+let SESS = localStorage.getItem('kolStaffSess') || '';
+let D = null, filter = 'active', openId = '';
+
+function call(fn, args, ok, fail) {
+  const runner = google.script.run.withSuccessHandler(ok).withFailureHandler(e => {
+    const m = (e && e.message) || String(e);
+    if (m.indexOf('NEED_LOGIN') >= 0) { logout(); return; }
+    (fail || alert)(m);
+  });
+  runner[fn].apply(runner, args);
+}
+function show(id) { ['loading', 'loginView', 'mainView'].forEach(v => $(v).classList.toggle('hidden', v !== id)); }
+function logout() { SESS = ''; localStorage.removeItem('kolStaffSess'); $('meBox').classList.add('hidden'); show('loginView'); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function has(r) { return D && D.roles.indexOf(r) >= 0; }
+function copy(text, btn) {
+  const done = () => { const t = btn.textContent; btn.textContent = '已複製 ✓'; setTimeout(() => btn.textContent = t, 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => prompt('請手動複製：', text));
+  else prompt('請手動複製：', text);
+}
+function kolMsg(c, link) { return c.kolName + ' 您好，這是' + D.company + '「' + c.project + '」的勞務報酬單，請用手機開啟，收 Email 驗證碼後確認金額並簽名：' + link; }
+
+// ---- 登入 ----
+$('sendBtn').onclick = () => {
+  const b = $('sendBtn'); b.disabled = true; $('loginErr').textContent = '';
+  call('staffSendCode', [$('loginEmail').value], () => { b.disabled = false; b.textContent = '重新寄送'; $('codeBox').classList.remove('hidden'); $('loginCode').focus(); },
+    m => { b.disabled = false; $('loginErr').textContent = m; });
+};
+$('verifyBtn').onclick = () => {
+  const b = $('verifyBtn'); b.disabled = true; $('loginErr').textContent = '';
+  call('staffVerify', [$('loginEmail').value, $('loginCode').value], r => {
+    b.disabled = false; SESS = r.sess; localStorage.setItem('kolStaffSess', SESS); load();
+  }, m => { b.disabled = false; $('loginErr').textContent = m; });
+};
+$('logoutBtn').onclick = logout;
+
+// ---- 載入 ----
+function load() {
+  show('loading');
+  call('staffInit', [SESS], r => {
+    D = r;
+    $('co').textContent = r.company;
+    $('meEmail').textContent = r.email;
+    $('meRoles').textContent = r.roles.map(x => ROLE[x]).join('、');
+    $('meBox').classList.remove('hidden');
+    $('tabNew').classList.toggle('hidden', !has('marketing'));
+    if (filter === 'active' && has('approvers') && !has('marketing')) filter = '待主管審核';
+    $('nDept').innerHTML = r.depts.map(d => '<option>' + esc(d) + '</option>').join('');
+    $('nKol').innerHTML = '<option value="">（新的 KOL，下面輸入姓名與 Email）</option>' +
+      r.roster.map(k => '<option value="' + esc(k.code) + '">' + esc(k.code + ' ' + k.name) + '</option>').join('');
+    show('mainView'); renderList();
+  }, m => { show('loginView'); $('loginErr').textContent = m; });
+}
+
+// ---- 清單 ----
+function renderChips() {
+  const counts = {};
+  D.cases.forEach(c => counts[c.status] = (counts[c.status] || 0) + 1);
+  const active = D.cases.filter(c => c.status !== '已付款' && c.status !== '已作廢').length;
+  const items = [['active', '進行中 ' + active]].concat(STATUSES.map(s => [s, s + ' ' + (counts[s] || 0)])).concat([['all', '全部']]);
+  $('chips').innerHTML = items.map(([k, t]) => '<button data-f="' + k + '" class="' + (filter === k ? 'on' : '') + '">' + esc(t) + '</button>').join('');
+  $('chips').querySelectorAll('button').forEach(b => b.onclick = () => { filter = b.dataset.f; renderList(); });
+}
+function renderList() {
+  renderChips();
+  const q = $('q').value.trim().toLowerCase();
+  const list = D.cases.filter(c => (filter === 'all' || (filter === 'active' ? (c.status !== '已付款' && c.status !== '已作廢') : c.status === filter)) &&
+    (!q || [c.id, c.kolName, c.project, c.kolEmail, c.dept].join(' ').toLowerCase().indexOf(q) >= 0));
+  $('list').innerHTML = list.length ? '' : '<div class="empty">沒有符合的案件</div>';
+  list.forEach(c => $('list').appendChild(caseCard(c)));
+}
+$('q').oninput = renderList;
+
+function caseCard(c) {
+  const el = document.createElement('div');
+  el.className = 'card case';
+  const money = c.net ? '　實領 ' + fmt(c.net) : '';
+  el.innerHTML = '<div class="top"><div><div class="t1">' + esc(c.kolName) + '｜' + esc(c.project) + '</div>' +
+    '<div class="t2">' + esc(c.id) + '　' + esc(c.dept) + '　報酬 ' + fmt(c.amount) + money + '</div></div>' +
+    '<span class="badge s-' + esc(c.status) + '">' + esc(c.status) + '</span></div><div class="body"></div>';
+  el.querySelector('.top').onclick = () => { openId = openId === c.id ? '' : c.id; renderList(); };
+  if (openId === c.id) fillBody(el.querySelector('.body'), c);
+  return el;
+}
+function fillBody(box, c) {
+  const kv = [['期間', c.period], ['內容', c.content], ['KOL Email', c.kolEmail], ['所得類別', c.category],
+    ['建立', c.created + '　' + c.creator]];
+  if (c.submitted) kv.push(['KOL 送出', c.submitted], ['代扣稅', fmt(c.tax)], ['補充保費', fmt(c.nhi) + (c.exempt ? '（申報免扣：' + c.exempt + '）' : '')], ['實領', fmt(c.net)]);
+  if (c.reviewNote || c.reviewer) kv.push(['審核', (c.reviewer || '') + (c.reviewNote ? '　' + c.reviewNote : '')]);
+  if (c.paid) kv.push(['付款日', c.paid]);
+  box.innerHTML = '<dl class="kv">' + kv.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl><div class="acts"></div><div class="err"></div>';
+  const acts = box.querySelector('.acts'), err = box.querySelector('.err');
+  const btn = (text, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = text; b.onclick = e => { e.stopPropagation(); fn(b); }; acts.appendChild(b); return b; };
+  const replace = nc => { const i = D.cases.findIndex(x => x.id === nc.id); if (i >= 0) D.cases[i] = nc; renderList(); };
+
+  if (c.link) {
+    btn('複製給 KOL 的訊息', 'ghost', b => copy(kolMsg(c, c.link), b));
+    btn('重寄邀請信', 'ghost', b => {
+      if (!confirm('寄邀請信到 ' + c.kolEmail + '？')) return;
+      b.disabled = true;
+      call('staffResendInvite', [SESS, c.id], () => { b.disabled = false; b.textContent = '已寄出 ✓'; }, m => { b.disabled = false; err.textContent = m; });
+    });
+    btn('修改 KOL Email', 'ghost', b => {
+      const v = prompt('新的 KOL Email（驗證碼會寄到這裡）：', c.kolEmail);
+      if (!v) return;
+      b.disabled = true;
+      call('staffUpdateKolEmail', [SESS, c.id, v], replace, m => { b.disabled = false; err.textContent = m; });
+    });
+  }
+  if (has('approvers') && c.status === '待主管審核') {
+    btn('核准', 'primary', b => {
+      if (!confirm('核准 ' + c.kolName + '／' + c.project + '，實領 ' + fmt(c.net) + '？')) return;
+      b.disabled = true;
+      call('staffReview', [SESS, c.id, 'approve', ''], replace, m => { b.disabled = false; err.textContent = m; });
+    });
+    btn('退回', 'danger', b => {
+      const r = prompt('退回原因（會寄給建立案件的行銷同仁）：');
+      if (!r) return;
+      b.disabled = true;
+      call('staffReview', [SESS, c.id, 'reject', r], replace, m => { b.disabled = false; err.textContent = m; });
+    });
+  }
+  if (!acts.children.length && (has('accountant') || has('cashier'))) {
+    const p = document.createElement('p'); p.className = 'hint';
+    p.innerHTML = '立帳、付款與報表請在 <a href="' + esc(D.sheetUrl) + '" target="_blank">試算表</a> 的「KOL勞報單」選單操作。';
+    acts.appendChild(p);
+  }
+}
+
+// ---- 新增案件 ----
+$('tabList').onclick = () => { $('tabList').classList.add('on'); $('tabNew').classList.remove('on'); $('listView').classList.remove('hidden'); $('newView').classList.add('hidden'); };
+$('tabNew').onclick = () => { $('tabNew').classList.add('on'); $('tabList').classList.remove('on'); $('newView').classList.remove('hidden'); $('listView').classList.add('hidden'); };
+$('tabRefresh').onclick = () => load();
+$('nKol').onchange = () => {
+  const k = D.roster.find(x => x.code === $('nKol').value);
+  $('nName').value = k ? k.name : ''; $('nEmail').value = k ? k.email : '';
+  $('nName').disabled = !!k;
+};
+$('createBtn').onclick = () => {
+  const f = { dept: $('nDept').value, kolCode: $('nKol').value, kolName: $('nName').value, kolEmail: $('nEmail').value,
+    project: $('nProject').value, start: $('nStart').value, end: $('nEnd').value, content: $('nContent').value,
+    amount: $('nAmount').value, category: $('nCat').value, sendEmail: $('nSend').checked };
+  const b = $('createBtn'); b.disabled = true; $('newErr').textContent = ''; $('newDone').classList.add('hidden');
+  call('staffCreateCase', [SESS, f], c => {
+    b.disabled = false;
+    D.cases.unshift(c);
+    $('newOk').textContent = '已建立 ' + c.id + (f.sendEmail ? '，邀請信已寄給 ' + c.kolEmail : '') + '。也可以複製下面的訊息傳給 KOL：';
+    $('newMsg').value = c.link ? kolMsg(c, c.link) : '（「設定」分頁還沒填網頁網址，無法產生連結）';
+    $('newDone').classList.remove('hidden');
+    ['nName', 'nEmail', 'nProject', 'nContent', 'nAmount', 'nStart', 'nEnd'].forEach(k => $(k).value = '');
+    $('nKol').value = ''; $('nName').disabled = false; $('nSend').checked = false;
+  }, m => { b.disabled = false; $('newErr').textContent = m; });
+};
+$('copyNew').onclick = () => copy($('newMsg').value, $('copyNew'));
+
+if (SESS) load(); else show('loginView');
+</script>
+</body>
+</html>

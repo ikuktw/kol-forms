@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>艾可國際｜勞報單審核</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#202124; --mute:#5f6368; --line:#dadce0; --bg:#f6f7f9; --accent:#1a5f4a; --warn:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .wrap { max-width:620px; margin:0 auto; padding:16px 14px 60px; }
+  h1 { font-size:20px; margin:6px 0 14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  dl { display:grid; grid-template-columns:96px 1fr; gap:6px 10px; margin:0; }
+  dt { color:var(--mute); } dd { margin:0; white-space:pre-wrap; word-break:break-word; }
+  .net { font-size:20px; font-weight:700; }
+  .status { display:inline-block; padding:2px 10px; border-radius:20px; background:#e8eaed; font-size:13px; }
+  textarea { width:100%; min-height:70px; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  button { font:inherit; border:0; border-radius:10px; padding:13px; font-weight:700; cursor:pointer; }
+  .ok { background:var(--accent); color:#fff; } .no { background:#fce8e6; color:var(--warn); }
+  button:disabled { opacity:.5; }
+  .err { color:var(--warn); margin-top:8px; white-space:pre-wrap; }
+  .msg { text-align:center; padding:30px 10px; font-size:17px; }
+  .hidden { display:none !important; }
+  .hint { color:var(--mute); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>KOL 勞報單審核</h1>
+  <div id="loading" class="card">載入中…</div>
+  <div id="main" class="hidden">
+    <div class="card">
+      <div style="margin-bottom:8px"><b id="vId"></b>　<span class="status" id="vStatus"></span></div>
+      <dl id="kv"></dl>
+    </div>
+    <div class="card" id="actCard">
+      <label class="hint">意見（退回時必填，核准可空白）</label>
+      <textarea id="reason"></textarea>
+      <div class="btns">
+        <button class="no" id="rejBtn">退回</button>
+        <button class="ok" id="okBtn">核准</button>
+      </div>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="card hidden" id="doneCard"><div class="msg" id="doneMsg"></div></div>
+  </div>
+  <div id="fatal" class="card hidden"><div class="err" id="fatalMsg"></div></div>
+</div>
+<script>
+/* google.script.run 相容層：改用 fetch 呼叫 Apps Script API（不帶 cookie，不受 Google 登入狀態影響） */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyV6l595P6dAM4IFIW6mxqvjhPypybUdN5sSZ7OqiEbErnIJ8bmuq9nSTrsxSzatE5E/exec';
+  function runner(ok, fail) {
+    return new Proxy({}, { get: function (_, k) {
+      if (k === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+      if (k === 'withFailureHandler') return function (f) { return runner(ok, f); };
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: k, args: args }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j.ok) { if (ok) ok(j.data); } else if (fail) fail(new Error(j.error)); })
+          .catch(function () { if (fail) fail(new Error('網路連線失敗，請稍後再試。')); });
+      };
+    } });
+  }
+  window.google = { script: { run: runner(null, null) } };
+  window.QP = function (k) { return (new URLSearchParams(location.search).get(k) || '').replace(/[^A-Za-z0-9@._+-]/g, ''); };
+})();
+</script>
+<script>function calcWithholding(p) {
+  var cfg = p.cfg || {};
+  var minWage = Number(cfg.minWage) || 29500;
+  var ptThreshold = Number(cfg.partTimeThreshold) || 90501;
+  var rate = Number(cfg.nhiRate) || 0.0211;
+  var proThreshold = Number(cfg.nhiThreshold) || 20000;
+  var amount = Math.round(Number(p.amount) || 0);
+  var cat = String(p.category || '9B');
+  var resident = p.residency !== '外國籍未滿183天';
+  var tax = 0, nhi = 0, taxNote = '', nhiNote = '', nhiCode = '', nhiThreshold = 0;
+  function n(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  if (cat === '9A' || cat === '9B') {
+    nhiCode = '65';
+    nhiThreshold = proThreshold;
+    if (resident) {
+      var t = Math.floor(amount * 0.1);
+      if (t > 2000) { tax = t; taxNote = '按給付額扣繳 10%'; }
+      else taxNote = '應扣稅額未超過 2,000 元，免扣繳';
+    } else if (cat === '9B' && amount <= 5000) {
+      taxNote = '非居住者稿費每次 5,000 元以下，免扣繳';
+    } else {
+      tax = Math.floor(amount * 0.2);
+      taxNote = '非居住者扣繳 20%';
+    }
+  } else if (cat === '50') {
+    nhiCode = '63';
+    nhiThreshold = minWage;
+    if (resident) {
+      if (amount >= ptThreshold) { tax = Math.floor(amount * 0.05); taxNote = '兼職所得扣繳 5%'; }
+      else taxNote = '單次給付未達 ' + n(ptThreshold) + ' 元，免扣繳';
+    } else if (amount <= Math.round(minWage * 1.5)) {
+      tax = Math.floor(amount * 0.06); taxNote = '非居住者薪資（基本工資 1.5 倍以下）扣繳 6%';
+    } else {
+      tax = Math.floor(amount * 0.18); taxNote = '非居住者薪資扣繳 18%';
+    }
+  } else {
+    cat = '92';
+    taxNote = '其他所得免扣繳（仍須列單申報）';
+  }
+
+  if (cat === '92') {
+    nhiNote = '不扣補充保費';
+  } else if (!resident) {
+    nhiNote = '非居住者一般未在台投保健保，不扣';
+  } else if (amount < nhiThreshold) {
+    nhiNote = '單次給付未達 ' + n(nhiThreshold) + ' 元，免扣';
+  } else if (p.nhiExempt && nhiExemptOk(String(p.nhiExempt), cat, amount, minWage)) {
+    nhiNote = '免扣：' + (p.nhiExempt === true ? '已申報免扣身分' : String(p.nhiExempt)) + '（會計核對證明）';
+  } else if (amount >= nhiThreshold) {
+    nhi = Math.round(Math.min(amount, 10000000) * rate);
+    nhiNote = '單次給付達 ' + n(nhiThreshold) + ' 元，扣 ' + (Math.round(rate * 10000) / 100) + '%';
+  } else {
+    nhiNote = '單次給付未達 ' + n(nhiThreshold) + ' 元，免扣';
+  }
+
+  // 健保署「扣取及繳納補充保險費實務手冊」免扣取範圍（KOL 勾選的身分 → 是否適用這筆所得）
+  function nhiExemptOk(r, c, amt, mw) {
+    if (r === 'true' || r.indexOf('其他') === 0) return true;          // 由會計核對證明
+    if (r.indexOf('第5類') >= 0 || r.indexOf('無健保投保資格') >= 0) return true;  // 六種所得都免扣
+    if (r.indexOf('第2類') >= 0) return true;                           // 兼職薪資、以執行業務所得投保者的執行業務收入
+    if (r.indexOf('專門職業') >= 0) return c !== '50';                  // 只免執行業務收入
+    if (r.indexOf('中低收入') >= 0) return c !== '50' && amt < mw;      // 執行業務收入單次未達基本工資
+    return false;
+  }
+  if (p.nhiExempt && nhi > 0) nhiNote += '（所申報的免扣身分不適用這筆所得，照扣）';
+
+  return { amount: amount, category: cat, tax: tax, nhi: nhi, net: amount - tax - nhi,
+    taxNote: taxNote, nhiNote: nhiNote, nhiCode: nhiCode };
+}
+</script>
+<script>
+const ID = QP('id'), E = QP('e'), S = QP('s');
+const $ = id => document.getElementById(id);
+const fmt = n => 'NT$ ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const autoApprove = QP('d') === 'approve';
+
+function fatal(m) { $('loading').classList.add('hidden'); $('fatal').classList.remove('hidden'); $('fatalMsg').textContent = m; }
+
+function render(d) {
+  $('loading').classList.add('hidden'); $('main').classList.remove('hidden');
+  $('vId').textContent = d.id; $('vStatus').textContent = d.status;
+  const pairs = [['部門/品牌', d.dept], ['建立人', d.creator], ['KOL', d.kol], ['證號', d.idMasked], ['帳戶', d.acctMasked],
+    ['身分別', d.residency], ['專案', d.project], ['期間', d.period], ['內容', d.content], ['所得類別', d.category],
+    ['報酬', fmt(d.amount)], ['代扣所得稅', fmt(d.tax) + '　' + d.taxNote], ['補充保費', fmt(d.nhi) + '　' + d.nhiNote],
+    ['實領', fmt(d.net)], ['免扣補充保費', d.exempt], ['KOL 送出', d.submittedAt], ['審核', d.reviewer ? d.reviewer + '　' + d.reviewedAt : ''],
+    ['意見', d.note]];
+  const kv = $('kv'); kv.innerHTML = '';
+  pairs.forEach(([k, v]) => { if (!v) return; const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; if (k === '實領') dd.className = 'net'; kv.appendChild(dt); kv.appendChild(dd); });
+  if (!d.canAct) { $('actCard').classList.add('hidden'); done('這張勞報單目前是「' + d.status + '」，不需要再審核。'); }
+}
+function done(m) { $('doneCard').classList.remove('hidden'); $('doneMsg').textContent = m; }
+
+function act(decision) {
+  const reason = $('reason').value.trim();
+  if (decision === 'reject' && !reason) { $('err').textContent = '退回請填寫原因。'; return; }
+  $('okBtn').disabled = $('rejBtn').disabled = true; $('err').textContent = '';
+  google.script.run
+    .withSuccessHandler(r => { $('actCard').classList.add('hidden'); $('vStatus').textContent = r.status; done(decision === 'approve' ? '✓ 已核准，已通知會計立帳。' : '已退回，已通知建立案件的同仁。'); })
+    .withFailureHandler(e => { $('okBtn').disabled = $('rejBtn').disabled = false; $('err').textContent = e.message || e; })
+    .approveAct(ID, E, S, decision, reason);
+}
+$('okBtn').onclick = () => act('approve');
+$('rejBtn').onclick = () => act('reject');
+
+google.script.run.withSuccessHandler(d => {
+  render(d);
+  if (autoApprove && d.canAct) { $('okBtn').textContent = '確認核准'; }
+}).withFailureHandler(e => fatal(e.message || String(e))).approveLoad(ID, E, S);
+</script>
+</body>
+</html>

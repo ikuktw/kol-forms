@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>艾可國際｜勞務報酬單</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#202124; --mute:#5f6368; --line:#dadce0; --bg:#f6f7f9; --accent:#1a5f4a; --warn:#b3261e; --soft:#e8f3ef; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .wrap { max-width:620px; margin:0 auto; padding:16px 14px 60px; }
+  header { padding:8px 2px 14px; }
+  header .co { font-size:13px; color:var(--mute); letter-spacing:.04em; }
+  header h1 { margin:2px 0 0; font-size:22px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .card h2 { font-size:16px; margin:0 0 12px; display:flex; align-items:center; gap:8px; }
+  .card h2 .n { display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; font-size:12px; align-items:center; justify-content:center; }
+  dl.kv { display:grid; grid-template-columns:84px 1fr; gap:6px 10px; margin:0; }
+  dl.kv dt { color:var(--mute); }
+  dl.kv dd { margin:0; white-space:pre-wrap; word-break:break-word; }
+  .big { font-size:22px; font-weight:700; }
+  label.f { display:block; margin:12px 0 4px; font-weight:600; font-size:14px; }
+  label.f small { font-weight:400; color:var(--mute); }
+  input[type=text], input[type=email], input[type=tel], select, textarea { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--accent); outline-offset:-1px; border-color:transparent; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .opt { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+  .opt input { margin-top:5px; }
+  .opt b { display:block; }
+  .opt span { color:var(--mute); font-size:13px; }
+  .opt.on { border-color:var(--accent); background:var(--soft); }
+  .opt.dis { opacity:.55; cursor:not-allowed; }
+  .calc { background:var(--soft); border-radius:10px; padding:12px 14px; }
+  .calc .l { display:flex; justify-content:space-between; padding:3px 0; }
+  .calc .l small { display:block; color:var(--mute); font-size:12px; }
+  .calc .net { border-top:1px solid #c5dcd3; margin-top:6px; padding-top:8px; font-weight:700; font-size:18px; }
+  .hint { color:var(--mute); font-size:13px; margin:6px 0 0; }
+  .note { background:#fff4e5; border:1px solid #f5d29a; border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:14px; }
+  .err { color:var(--warn); font-size:14px; margin-top:10px; white-space:pre-wrap; }
+  .up { border:1px dashed #b9c0c7; border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .up .t { font-weight:600; font-size:14px; }
+  .up img { max-width:100%; max-height:120px; display:block; margin-top:6px; border-radius:6px; }
+  .up .ok { color:var(--accent); font-size:13px; }
+  canvas#sig { width:100%; height:180px; border:1px solid var(--line); border-radius:10px; background:#fff; touch-action:none; display:block; }
+  .chk { display:flex; gap:10px; align-items:flex-start; margin:10px 0; font-size:14px; }
+  .chk input { margin-top:4px; width:18px; height:18px; flex:none; }
+  button { font:inherit; border:0; border-radius:10px; padding:13px 18px; cursor:pointer; }
+  .primary { background:var(--accent); color:#fff; width:100%; font-size:17px; font-weight:700; }
+  .primary:disabled { opacity:.5; }
+  .ghost { background:#eef0f2; color:var(--ink); padding:8px 12px; font-size:13px; }
+  .linkbtn { background:none; color:var(--accent); padding:0; text-decoration:underline; font-size:13px; }
+  details.privacy { font-size:13px; color:var(--mute); margin-top:4px; }
+  .hidden { display:none !important; }
+  .center { text-align:center; padding:50px 10px; color:var(--mute); }
+  .done-icon { width:54px; height:54px; border-radius:50%; background:var(--accent); color:#fff; font-size:30px; display:flex; align-items:center; justify-content:center; margin:0 auto 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="co" id="co">艾可國際股份有限公司</div>
+    <h1>勞務報酬單</h1>
+  </header>
+
+  <div id="loading" class="center">載入中…</div>
+  <div id="fatal" class="card hidden"><div class="err" id="fatalMsg"></div></div>
+
+  <!-- Email 驗證 -->
+  <div id="gateView" class="card hidden">
+    <div class="big">先確認是您本人</div>
+    <p class="hint">我們會寄 6 位數驗證碼到 <b id="gateEmail"></b>。如果這不是您的信箱，請聯絡艾可國際窗口更正。</p>
+    <button type="button" class="primary" id="sendCodeBtn" style="width:100%">寄送驗證碼</button>
+    <div id="codeWrap" class="hidden" style="margin-top:12px">
+      <input type="tel" id="codeInput" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數驗證碼" autocomplete="one-time-code">
+      <button type="button" class="primary" id="verifyBtn" style="width:100%;margin-top:10px">確認</button>
+    </div>
+    <div class="err" id="gateErr"></div>
+  </div>
+
+  <!-- 已送出／不可編輯 -->
+  <div id="doneView" class="hidden">
+    <div class="card" style="text-align:center">
+      <div class="done-icon">✓</div>
+      <div class="big" id="doneTitle">已收到，謝謝！</div>
+      <p class="hint" id="doneStatus"></p>
+    </div>
+    <div class="card">
+      <h2>款項明細</h2>
+      <dl class="kv" id="doneKv"></dl>
+      <p class="hint">款項會在主管核准、會計立帳後匯出，匯款完成時會寄 Email 通知您。這個頁面可以截圖保存。</p>
+    </div>
+  </div>
+
+  <form id="form" class="hidden" autocomplete="on" onsubmit="return false">
+    <div id="rejectNote" class="note hidden"></div>
+
+    <div class="card">
+      <h2><span class="n">1</span>合作內容</h2>
+      <dl class="kv">
+        <dt>專案</dt><dd id="vProject"></dd>
+        <dt>期間</dt><dd id="vPeriod"></dd>
+        <dt>內容</dt><dd id="vContent"></dd>
+        <dt>報酬金額</dt><dd class="big" id="vAmount"></dd>
+      </dl>
+      <p class="hint">金額或內容有誤，請先別填寫，直接聯絡艾可的窗口修改。</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>所得類別與身分</h2>
+      <div id="catLocked" class="note hidden">所得類別已由本公司會計指定，無法更改。</div>
+      <div id="catOpts"></div>
+      <p class="hint">不確定的話選預設的「9B 稿費」即可，本公司會計會再確認。</p>
+
+      <label class="f">身分別</label>
+      <div id="resOpts"></div>
+      <div id="natWrap" class="hidden">
+        <label class="f">國籍</label>
+        <input type="text" id="nationality" placeholder="例如：日本">
+      </div>
+
+      <label class="chk" style="margin-top:14px"><input type="checkbox" id="exemptChk">
+        <span>我符合<b>免扣二代健保補充保費</b>的身分（需上傳證明）</span></label>
+      <div id="exemptWrap" class="hidden">
+        <select id="exemptReason">
+          <option value="職業工會投保（第2類被保險人）">在職業工會投保（第 2 類被保險人）</option>
+          <option value="專門職業及技術人員自行執業（第1類第5目）">專門職業及技術人員自行執業投保（例如律師、會計師）</option>
+          <option value="低收入戶（第5類被保險人）">低收入戶（健保第 5 類）</option>
+          <option value="中低收入戶／中低收入老人／身障生活補助等">中低收入戶、中低收入老人、領身障生活補助等</option>
+          <option value="無健保投保資格">沒有台灣健保投保資格</option>
+          <option value="其他免扣身分（附證明）">其他免扣身分（附證明，由會計確認）</option>
+        </select>
+        <div class="up" style="margin-top:8px">
+          <div class="t">免扣證明 <small id="proofHas" class="ok hidden">（已有存檔，可不再上傳）</small></div>
+          <input type="file" id="fProof" accept="image/*,application/pdf">
+          <p class="hint">職業工會或專技人員：給付期間的在保證明或繳費證明（健保快易通 App 可下載）；低收入、中低收入等：社政機關開的有效證明。</p>
+          <img id="pProof" class="hidden" alt="">
+        </div>
+      </div>
+
+      <div class="calc" style="margin-top:14px">
+        <div class="l"><span>報酬金額</span><span id="cAmt"></span></div>
+        <div class="l"><span>代扣所得稅<small id="cTaxN"></small></span><span id="cTax"></span></div>
+        <div class="l"><span>二代健保補充保費<small id="cNhiN"></small></span><span id="cNhi"></span></div>
+        <div class="l net"><span>實際匯入</span><span id="cNet"></span></div>
+      </div>
+      <p class="hint">代扣的所得稅會在明年報稅時多退少補；補充保費繳給健保署，不會退還。</p>
+      <p class="hint"><button type="button" class="linkbtn" id="invoiceBtn">我是公司或工作室，會開立發票</button></p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span>個人與匯款資料</h2>
+      <div id="reuseBox" class="hidden">
+        <p style="margin-top:0">您之前合作過，系統已有您的資料：</p>
+        <dl class="kv" id="exKv" style="margin-bottom:10px"></dl>
+        <label class="opt on" id="optReuse"><input type="radio" name="reuse" value="1" checked><div><b>沿用這份資料</b><span>不用再上傳證件</span></div></label>
+        <label class="opt" id="optUpdate"><input type="radio" name="reuse" value="0"><div><b>資料有變更，我要重新填寫</b><span>例如換了匯款帳戶或地址</span></div></label>
+      </div>
+
+      <div id="personal">
+        <label class="f">姓名 <small>（與身分證相同）</small></label>
+        <input type="text" id="name" autocomplete="name">
+        <label class="f" id="idLabel">身分證字號</label>
+        <input type="text" id="idNo" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <div class="row2">
+          <div><label class="f">手機</label><input type="tel" id="phone" autocomplete="tel"></div>
+          <div><label class="f">Email <small>（收付款通知）</small></label><input type="email" id="email" autocomplete="email"></div>
+        </div>
+        <label class="f">戶籍地址 <small>（與身分證背面相同）</small></label>
+        <input type="text" id="address" autocomplete="street-address">
+
+        <label class="f" style="margin-top:18px">匯款銀行</label>
+        <input type="text" id="bank" list="banks" placeholder="輸入銀行名稱或代碼，例如 822 或 中國信託">
+        <datalist id="banks"></datalist>
+        <div class="row2">
+          <div><label class="f">分行</label><input type="text" id="branch" placeholder="例如 信義分行"></div>
+          <div><label class="f">戶名</label><input type="text" id="holder"></div>
+        </div>
+        <label class="f">帳號 <small>（只填數字）</small></label>
+        <input type="text" id="account" inputmode="numeric" autocomplete="off">
+        <p class="hint">請提供本人帳戶。</p>
+
+        <label class="f" style="margin-top:18px">證件與存摺 <small>（拍照或上傳，第一次合作必附）</small></label>
+        <div class="up"><div class="t" id="upFrontT">身分證正面</div><input type="file" id="fFront" accept="image/*,application/pdf"><img id="pFront" class="hidden" alt=""></div>
+        <div class="up" id="upBackW"><div class="t">身分證反面</div><input type="file" id="fBack" accept="image/*,application/pdf"><img id="pBack" class="hidden" alt=""></div>
+        <div class="up"><div class="t">存摺封面（有帳號那一頁）</div><input type="file" id="fBook" accept="image/*,application/pdf"><img id="pBook" class="hidden" alt=""></div>
+        <p class="hint">影本只用於本次報酬核銷、扣繳申報與匯款，存放在僅會計、出納可存取的空間。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">4</span>確認並簽名</h2>
+      <label class="chk"><input type="checkbox" id="agreeAmount"><span>我已確認上方的報酬金額、扣繳金額與匯款資料正確。</span></label>
+      <label class="chk"><input type="checkbox" id="agreePrivacy"><span>我同意<span id="coName2">本公司</span>依下方告知事項蒐集、處理及利用我的個人資料。</span></label>
+      <details class="privacy"><summary>個人資料蒐集告知</summary>
+        <p>一、蒐集目的：勞務報酬給付、所得稅扣繳與申報、二代健保補充保費扣繳與申報、會計記帳及稽核。<br>
+        二、個資類別：姓名、身分證或居留證號、國籍、聯絡方式、戶籍地址、金融帳戶、證件與存摺影本。<br>
+        三、利用期間、地區、對象：於稅法及商業會計法規定的保存期間內，在中華民國境內，由本公司會計、出納、簽證會計師及主管機關利用。<br>
+        四、您可以依個人資料保護法第 3 條請求查詢、閱覽、製給複本、補充、更正；但在法定保存期間內，本公司無法刪除或停止利用。<br>
+        五、您可以選擇不提供，但本公司將無法依法給付報酬。</p>
+      </details>
+      <label class="f">簽名 <small>（用手指或滑鼠在框內簽）</small></label>
+      <canvas id="sig"></canvas>
+      <div style="text-align:right;margin-top:6px"><button type="button" class="ghost" id="sigClear">清除重簽</button></div>
+      <div class="err" id="err"></div>
+      <button type="button" class="primary" id="submitBtn" style="margin-top:12px">送出勞務報酬單</button>
+    </div>
+  </form>
+</div>
+
+<script>
+/* google.script.run 相容層：改用 fetch 呼叫 Apps Script API（不帶 cookie，不受 Google 登入狀態影響） */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyV6l595P6dAM4IFIW6mxqvjhPypybUdN5sSZ7OqiEbErnIJ8bmuq9nSTrsxSzatE5E/exec';
+  function runner(ok, fail) {
+    return new Proxy({}, { get: function (_, k) {
+      if (k === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+      if (k === 'withFailureHandler') return function (f) { return runner(ok, f); };
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: k, args: args }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j.ok) { if (ok) ok(j.data); } else if (fail) fail(new Error(j.error)); })
+          .catch(function () { if (fail) fail(new Error('網路連線失敗，請稍後再試。')); });
+      };
+    } });
+  }
+  window.google = { script: { run: runner(null, null) } };
+  window.QP = function (k) { return (new URLSearchParams(location.search).get(k) || '').replace(/[^A-Za-z0-9@._+-]/g, ''); };
+})();
+</script>
+<script>function calcWithholding(p) {
+  var cfg = p.cfg || {};
+  var minWage = Number(cfg.minWage) || 29500;
+  var ptThreshold = Number(cfg.partTimeThreshold) || 90501;
+  var rate = Number(cfg.nhiRate) || 0.0211;
+  var proThreshold = Number(cfg.nhiThreshold) || 20000;
+  var amount = Math.round(Number(p.amount) || 0);
+  var cat = String(p.category || '9B');
+  var resident = p.residency !== '外國籍未滿183天';
+  var tax = 0, nhi = 0, taxNote = '', nhiNote = '', nhiCode = '', nhiThreshold = 0;
+  function n(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  if (cat === '9A' || cat === '9B') {
+    nhiCode = '65';
+    nhiThreshold = proThreshold;
+    if (resident) {
+      var t = Math.floor(amount * 0.1);
+      if (t > 2000) { tax = t; taxNote = '按給付額扣繳 10%'; }
+      else taxNote = '應扣稅額未超過 2,000 元，免扣繳';
+    } else if (cat === '9B' && amount <= 5000) {
+      taxNote = '非居住者稿費每次 5,000 元以下，免扣繳';
+    } else {
+      tax = Math.floor(amount * 0.2);
+      taxNote = '非居住者扣繳 20%';
+    }
+  } else if (cat === '50') {
+    nhiCode = '63';
+    nhiThreshold = minWage;
+    if (resident) {
+      if (amount >= ptThreshold) { tax = Math.floor(amount * 0.05); taxNote = '兼職所得扣繳 5%'; }
+      else taxNote = '單次給付未達 ' + n(ptThreshold) + ' 元，免扣繳';
+    } else if (amount <= Math.round(minWage * 1.5)) {
+      tax = Math.floor(amount * 0.06); taxNote = '非居住者薪資（基本工資 1.5 倍以下）扣繳 6%';
+    } else {
+      tax = Math.floor(amount * 0.18); taxNote = '非居住者薪資扣繳 18%';
+    }
+  } else {
+    cat = '92';
+    taxNote = '其他所得免扣繳（仍須列單申報）';
+  }
+
+  if (cat === '92') {
+    nhiNote = '不扣補充保費';
+  } else if (!resident) {
+    nhiNote = '非居住者一般未在台投保健保，不扣';
+  } else if (amount < nhiThreshold) {
+    nhiNote = '單次給付未達 ' + n(nhiThreshold) + ' 元，免扣';
+  } else if (p.nhiExempt && nhiExemptOk(String(p.nhiExempt), cat, amount, minWage)) {
+    nhiNote = '免扣：' + (p.nhiExempt === true ? '已申報免扣身分' : String(p.nhiExempt)) + '（會計核對證明）';
+  } else if (amount >= nhiThreshold) {
+    nhi = Math.round(Math.min(amount, 10000000) * rate);
+    nhiNote = '單次給付達 ' + n(nhiThreshold) + ' 元，扣 ' + (Math.round(rate * 10000) / 100) + '%';
+  } else {
+    nhiNote = '單次給付未達 ' + n(nhiThreshold) + ' 元，免扣';
+  }
+
+  // 健保署「扣取及繳納補充保險費實務手冊」免扣取範圍（KOL 勾選的身分 → 是否適用這筆所得）
+  function nhiExemptOk(r, c, amt, mw) {
+    if (r === 'true' || r.indexOf('其他') === 0) return true;          // 由會計核對證明
+    if (r.indexOf('第5類') >= 0 || r.indexOf('無健保投保資格') >= 0) return true;  // 六種所得都免扣
+    if (r.indexOf('第2類') >= 0) return true;                           // 兼職薪資、以執行業務所得投保者的執行業務收入
+    if (r.indexOf('專門職業') >= 0) return c !== '50';                  // 只免執行業務收入
+    if (r.indexOf('中低收入') >= 0) return c !== '50' && amt < mw;      // 執行業務收入單次未達基本工資
+    return false;
+  }
+  if (p.nhiExempt && nhi > 0) nhiNote += '（所申報的免扣身分不適用這筆所得，照扣）';
+
+  return { amount: amount, category: cat, tax: tax, nhi: nhi, net: amount - tax - nhi,
+    taxNote: taxNote, nhiNote: nhiNote, nhiCode: nhiCode };
+}
+</script>
+<script>
+const CASE_ID = QP('id');
+const TOKEN = QP('t');
+const $ = id => document.getElementById(id);
+const fmt = n => 'NT$ ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+let D = null;
+const files = {};
+
+const CATS = [
+  ['9B', '9B 稿費', '撰寫文章、圖文創作等報酬。稿費全年合計 18 萬元以內免稅（報稅時適用）。'],
+  ['9A', '9A 執行業務所得', '以表演、主持、拍攝影音等專業技能提供服務。'],
+  ['50', '50 兼職薪資', '工作內容與方式由本公司指定安排的兼職工作。'],
+];
+const RES = [
+  ['本國籍', '本國籍', ''],
+  ['外國籍在台滿183天', '外國籍，今年在台已滿 183 天', ''],
+  ['外國籍未滿183天', '外國籍，今年在台未滿 183 天', ''],
+];
+const BANKS = ['004 臺灣銀行','005 土地銀行','006 合作金庫','007 第一銀行','008 華南銀行','009 彰化銀行','011 上海商銀','012 台北富邦',
+  '013 國泰世華','017 兆豐銀行','048 王道銀行','050 臺灣企銀','052 渣打銀行','053 台中銀行','054 京城銀行','081 匯豐銀行',
+  '101 瑞興銀行','102 華泰銀行','103 新光銀行','108 陽信銀行','118 板信銀行','147 三信銀行','700 中華郵政','803 聯邦銀行',
+  '805 遠東銀行','806 元大銀行','807 永豐銀行','808 玉山銀行','809 凱基銀行','810 星展銀行','812 台新銀行','816 安泰銀行',
+  '822 中國信託','823 將來銀行','824 連線銀行','826 樂天銀行'];
+
+function showFatal(msg) { $('loading').classList.add('hidden'); $('form').classList.add('hidden'); $('fatal').classList.remove('hidden'); $('fatalMsg').textContent = msg; }
+
+function radioGroup(box, name, items, value, disabled) {
+  box.innerHTML = '';
+  items.forEach(([v, title, desc]) => {
+    const l = document.createElement('label');
+    l.className = 'opt' + (v === value ? ' on' : '') + (disabled ? ' dis' : '');
+    const i = document.createElement('input');
+    i.type = 'radio'; i.name = name; i.value = v; i.checked = v === value; i.disabled = !!disabled;
+    const d = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = title; d.appendChild(b);
+    if (desc) { const s = document.createElement('span'); s.textContent = desc; d.appendChild(s); }
+    l.appendChild(i); l.appendChild(d); box.appendChild(l);
+    i.addEventListener('change', () => { box.querySelectorAll('.opt').forEach(x => x.classList.remove('on')); l.classList.add('on'); onChange(); });
+  });
+}
+const val = name => { const x = document.querySelector('input[name="' + name + '"]:checked'); return x ? x.value : ''; };
+
+function onChange() {
+  const res = val('res');
+  $('natWrap').classList.toggle('hidden', res === '本國籍' || !res || reuse());
+  $('idLabel').textContent = res === '本國籍' ? '身分證字號' : '居留證號（或護照號碼）';
+  $('upFrontT').textContent = res === '本國籍' ? '身分證正面' : '居留證或護照';
+  $('upBackW').classList.toggle('hidden', res !== '本國籍');
+  $('exemptWrap').classList.toggle('hidden', !$('exemptChk').checked);
+  const c = calcWithholding({ amount: D.amount, category: val('cat') || D.category, residency: res || '本國籍',
+    nhiExempt: $('exemptChk').checked ? $('exemptReason').value : '', cfg: D.cfg });
+  $('cAmt').textContent = fmt(c.amount);
+  $('cTax').textContent = '− ' + fmt(c.tax); $('cTaxN').textContent = c.taxNote;
+  $('cNhi').textContent = '− ' + fmt(c.nhi); $('cNhiN').textContent = c.nhiNote;
+  $('cNet').textContent = fmt(c.net);
+}
+const reuse = () => !!D.existing && val('reuse') === '1';
+
+function kv(box, pairs) {
+  box.innerHTML = '';
+  pairs.forEach(([k, v]) => { if (v === '' || v == null) return; const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; box.appendChild(dt); box.appendChild(dd); });
+}
+
+function render(d) {
+  D = d;
+  $('loading').classList.add('hidden');
+  $('co').textContent = d.company; $('coName2').textContent = d.company;
+  if (!d.editable) return renderDone(d.summary, d.status);
+  $('form').classList.remove('hidden');
+  if (d.note) { $('rejectNote').textContent = d.note; $('rejectNote').classList.remove('hidden'); }
+  $('vProject').textContent = d.project; $('vPeriod').textContent = d.period;
+  $('vContent').textContent = d.content; $('vAmount').textContent = fmt(d.amount);
+  radioGroup($('catOpts'), 'cat', CATS, d.category, d.categoryLocked);
+  if (d.categoryLocked && !CATS.some(c => c[0] === d.category)) {
+    radioGroup($('catOpts'), 'cat', [[d.category, d.category + ' 其他所得', '']], d.category, true);
+  }
+  $('catLocked').classList.toggle('hidden', !d.categoryLocked);
+  radioGroup($('resOpts'), 'res', RES, d.residency || '本國籍');
+  $('name').value = d.name || ''; $('email').value = d.email || ''; $('holder').value = d.name || '';
+  $('banks').innerHTML = BANKS.map(b => '<option value="' + b + '">').join('');
+  if (d.existing) {
+    const e = d.existing;
+    $('reuseBox').classList.remove('hidden');
+    kv($('exKv'), [['姓名', e.name], ['證號', e.idMasked], ['手機', e.phone], ['地址', e.address], ['銀行', e.bank], ['帳號', e.accountMasked], ['戶名', e.holder]]);
+    $('name').value = e.name || d.name || ''; $('email').value = e.email || d.email || ''; $('holder').value = e.holder || '';
+    if (e.nhiExempt) { $('exemptChk').checked = true; const s = $('exemptReason'); for (const o of s.options) if (o.value === e.nhiExempt) s.value = e.nhiExempt; }
+    if (e.hasProof) $('proofHas').classList.remove('hidden');
+    document.querySelectorAll('input[name="reuse"]').forEach(r => r.addEventListener('change', () => {
+      $('optReuse').classList.toggle('on', val('reuse') === '1'); $('optUpdate').classList.toggle('on', val('reuse') === '0');
+      $('personal').classList.toggle('hidden', reuse()); onChange();
+    }));
+    $('personal').classList.add('hidden');
+  }
+  onChange();
+  setupSig();
+}
+
+function renderDone(s, status) {
+  $('form').classList.add('hidden'); $('doneView').classList.remove('hidden');
+  $('doneTitle').textContent = status === '已付款' ? '款項已匯出' : '已收到，謝謝！';
+  $('doneStatus').textContent = '目前狀態：' + status + (s && s.submittedAt ? '　送出時間：' + s.submittedAt : '') + (s && s.paidAt ? '　付款日：' + s.paidAt : '');
+  if (s) kv($('doneKv'), [['所得類別', s.category], ['代扣所得稅', fmt(s.tax)], ['補充保費', fmt(s.nhi)], ['實際匯入', fmt(s.net)]]);
+}
+
+/* ---------- 檔案 ---------- */
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return resolve(null);
+    if (file.type === 'application/pdf') {
+      if (file.size > 5 * 1048576) return reject(new Error('PDF 請小於 5MB'));
+      const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('讀檔失敗')); r.readAsDataURL(file); return;
+    }
+    if (!/^image\//.test(file.type)) return reject(new Error('請上傳照片或 PDF'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => reject(new Error('無法讀取這張圖片，請改用拍照或 JPG 檔'));
+    img.src = url;
+  });
+}
+[['fFront', 'idFront', 'pFront'], ['fBack', 'idBack', 'pBack'], ['fBook', 'passbook', 'pBook'], ['fProof', 'proof', 'pProof']].forEach(([inp, key, prev]) => {
+  $(inp).addEventListener('change', async e => {
+    $('err').textContent = '';
+    try {
+      const data = await readFile(e.target.files[0]);
+      files[key] = data;
+      const p = $(prev);
+      if (data && data.indexOf('data:image') === 0) { p.src = data; p.classList.remove('hidden'); } else p.classList.add('hidden');
+    } catch (x) { files[key] = null; e.target.value = ''; $('err').textContent = x.message; }
+  });
+});
+
+/* ---------- 簽名 ---------- */
+let sigDrawn = false;
+function setupSig() {
+  const cv = $('sig');
+  const ratio = Math.max(window.devicePixelRatio || 1, 1);
+  cv.width = cv.clientWidth * ratio; cv.height = cv.clientHeight * ratio;
+  const ctx = cv.getContext('2d');
+  ctx.scale(ratio, ratio); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+  let drawing = false, last = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', e => { drawing = true; last = pt(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+  cv.addEventListener('pointermove', e => {
+    if (!drawing) return; const p = pt(e);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; sigDrawn = true; e.preventDefault();
+  });
+  const end = () => { drawing = false; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  $('sigClear').onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); sigDrawn = false; };
+}
+
+/* ---------- 送出 ---------- */
+function bankParts() {
+  const s = $('bank').value.trim();
+  const m = s.match(/^(\d{3})\s*(.*)$/);
+  if (m) return { code: m[1], name: m[2] || (BANKS.find(b => b.indexOf(m[1]) === 0) || '').slice(4) };
+  const hit = BANKS.find(b => b.slice(4) === s || b.slice(4).indexOf(s) >= 0 && s.length >= 2);
+  return hit ? { code: hit.slice(0, 3), name: hit.slice(4) } : { code: '', name: s };
+}
+
+$('submitBtn').addEventListener('click', () => {
+  $('err').textContent = '';
+  const res = val('res');
+  const ex = $('exemptChk').checked;
+  const errs = [];
+  if (!reuse()) {
+    if (!$('name').value.trim()) errs.push('請填姓名');
+    if (!$('idNo').value.trim()) errs.push('請填' + (res === '本國籍' ? '身分證字號' : '居留證號'));
+    if (!$('phone').value.trim()) errs.push('請填手機');
+    if (!$('address').value.trim()) errs.push('請填戶籍地址');
+    const b = bankParts(); if (!b.code) errs.push('請從清單選擇匯款銀行（需要 3 碼銀行代碼）');
+    if (!$('account').value.trim()) errs.push('請填帳號');
+    if (!$('holder').value.trim()) errs.push('請填戶名');
+    const has = D.existing && D.existing.hasDocs;
+    if (!has && !files.idFront) errs.push('請上傳' + (res === '本國籍' ? '身分證正面' : '居留證或護照'));
+    if (!has && res === '本國籍' && !files.idBack) errs.push('請上傳身分證反面');
+    if (!has && !files.passbook) errs.push('請上傳存摺封面');
+  }
+  if (res !== '本國籍' && !reuse() && !$('nationality').value.trim()) errs.push('請填國籍');
+  if (ex && !files.proof && !(D.existing && D.existing.hasProof)) errs.push('勾選免扣補充保費，請上傳證明');
+  if (!$('agreeAmount').checked) errs.push('請勾選確認金額');
+  if (!$('agreePrivacy').checked) errs.push('請勾選同意個資告知');
+  if (!sigDrawn) errs.push('請簽名');
+  if (errs.length) { $('err').textContent = errs.join('\n'); return; }
+
+  const b = bankParts();
+  const data = {
+    category: val('cat') || D.category, residency: res, nationality: $('nationality').value.trim(),
+    nhiExemptReason: ex ? $('exemptReason').value : '', reuse: reuse(),
+    name: $('name').value.trim(), idNo: $('idNo').value.trim().toUpperCase(), phone: $('phone').value.trim(),
+    email: $('email').value.trim(), address: $('address').value.trim(),
+    bankCode: b.code, bankName: b.name, branch: $('branch').value.trim(), account: $('account').value.replace(/[\s-]/g, ''),
+    holder: $('holder').value.trim(), files: files, signature: $('sig').toDataURL('image/png'),
+    agreeAmount: true, agreePrivacy: true,
+  };
+  const btn = $('submitBtn');
+  btn.disabled = true; btn.textContent = '送出中，約需 10 秒…';
+  google.script.run
+    .withSuccessHandler(r => {
+      window.scrollTo(0, 0);
+      renderDone({ category: r.category, tax: r.tax, nhi: r.nhi, net: r.net }, '待主管審核');
+    })
+    .withFailureHandler(e => { btn.disabled = false; btn.textContent = '送出勞務報酬單'; $('err').textContent = (e && e.message) || String(e); })
+    .kolSubmit(CASE_ID, TOKEN, Object.assign(data, { sess: SESS }));
+});
+
+$('exemptChk').addEventListener('change', onChange);
+$('exemptReason').addEventListener('change', onChange);
+
+$('invoiceBtn').addEventListener('click', () => {
+  const note = prompt('請留下公司／工作室名稱與統一編號，我們的窗口會改用發票請款流程與您聯繫：');
+  if (note === null) return;
+  google.script.run
+    .withSuccessHandler(() => alert('已通知艾可窗口，會再與您聯繫。'))
+    .withFailureHandler(e => alert(e.message || e))
+    .kolInvoiceNotice(CASE_ID, TOKEN, note, SESS);
+});
+
+// ---- Email 驗證碼 ----
+const SESS_KEY = 'kolsess_' + CASE_ID;
+let SESS = '';
+try { SESS = sessionStorage.getItem(SESS_KEY) || ''; } catch (e) { /* ignore */ }
+function showGate() {
+  google.script.run.withSuccessHandler(g => {
+    $('loading').classList.add('hidden');
+    $('gateEmail').textContent = g.emailMasked;
+    $('gateView').classList.remove('hidden');
+  }).withFailureHandler(e => showFatal((e && e.message) || String(e))).kolGate(CASE_ID, TOKEN);
+}
+function loadCase() {
+  google.script.run.withSuccessHandler(r => { $('gateView').classList.add('hidden'); render(r); })
+    .withFailureHandler(e => {
+      const msg = (e && e.message) || String(e);
+      if (msg.indexOf('NEED_VERIFY') >= 0) { SESS = ''; showGate(); } else showFatal(msg);
+    }).kolLoad(CASE_ID, TOKEN, SESS);
+}
+$('sendCodeBtn').addEventListener('click', () => {
+  const b = $('sendCodeBtn'); b.disabled = true; $('gateErr').textContent = '';
+  google.script.run.withSuccessHandler(() => {
+    b.disabled = false; b.textContent = '重新寄送';
+    $('codeWrap').classList.remove('hidden'); $('codeInput').focus();
+  }).withFailureHandler(e => { b.disabled = false; $('gateErr').textContent = (e && e.message) || String(e); })
+    .kolSendCode(CASE_ID, TOKEN);
+});
+$('verifyBtn').addEventListener('click', () => {
+  const b = $('verifyBtn'); b.disabled = true; $('gateErr').textContent = '';
+  google.script.run.withSuccessHandler(r => {
+    SESS = r.sess; try { sessionStorage.setItem(SESS_KEY, SESS); } catch (e) { /* ignore */ }
+    b.disabled = false; $('gateView').classList.add('hidden'); $('loading').classList.remove('hidden'); loadCase();
+  }).withFailureHandler(e => { b.disabled = false; $('gateErr').textContent = (e && e.message) || String(e); })
+    .kolVerify(CASE_ID, TOKEN, $('codeInput').value);
+});
+
+if (!CASE_ID || !TOKEN) showFatal('連結不完整，請向艾可國際聯絡窗口索取新的填寫連結。');
+else if (SESS) loadCase();
+else showGate();
+</script>
+</body>
+</html>
