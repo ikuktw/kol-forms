@@ -43,6 +43,13 @@
   .err { color:var(--warn); font-size:14px; margin-top:8px; white-space:pre-wrap; }
   .ok { color:var(--accent); font-size:14px; margin-top:8px; white-space:pre-wrap; }
   .hidden { display:none !important; }
+  .fe { color:var(--warn); font-size:13px; margin-top:4px; } .fe:empty { display:none; }
+  input.bad { border-color:var(--warn); background:#fff8f7; }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .modal { background:#fff; border-radius:14px; max-width:440px; width:100%; padding:18px 18px 14px; box-shadow:0 8px 30px rgba(0,0,0,.25); }
+  .modal .mt { font-weight:700; margin-bottom:6px; }
+  .modal .mb { white-space:pre-wrap; margin-bottom:12px; word-break:break-word; }
+  .modal .ma { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
   .center { text-align:center; padding:40px 10px; color:var(--mute); }
   .empty { text-align:center; color:var(--mute); padding:24px 0; }
 </style>
@@ -90,16 +97,16 @@
       <select id="nKol"><option value="">（新的 KOL，下面輸入姓名與 Email）</option></select>
       <div class="row2">
         <div><label class="f">KOL 姓名</label><input type="text" id="nName"></div>
-        <div><label class="f">KOL Email（驗證碼寄到這裡）</label><input type="email" id="nEmail"></div>
+        <div><label class="f">KOL Email（驗證碼寄到這裡）</label><input type="email" id="nEmail"><div class="fe" id="e_nEmail"></div></div>
       </div>
       <label class="f">專案名稱</label><input type="text" id="nProject">
       <div class="row2">
         <div><label class="f">合作期間起</label><input type="date" id="nStart"></div>
-        <div><label class="f">合作期間迄</label><input type="date" id="nEnd"></div>
+        <div><label class="f">合作期間迄</label><input type="date" id="nEnd"><div class="fe" id="e_nEnd"></div></div>
       </div>
       <label class="f">專案內容</label><textarea id="nContent" placeholder="例如：IG 貼文 1 則＋限動 3 則"></textarea>
       <div class="row2">
-        <div><label class="f">報酬金額（含稅）</label><input type="tel" id="nAmount" inputmode="numeric"></div>
+        <div><label class="f">報酬金額（含稅）</label><input type="tel" id="nAmount" inputmode="numeric"><div class="fe" id="e_nAmount"></div></div>
         <div><label class="f">所得類別（KOL 可改）</label>
           <select id="nCat"><option value="9B">9B 稿費</option><option value="9A">9A 執行業務</option><option value="50">50 兼職薪資</option></select></div>
       </div>
@@ -157,12 +164,39 @@ function show(id) { ['loading', 'loginView', 'mainView'].forEach(v => $(v).class
 function logout() { SESS = ''; localStorage.removeItem('kolStaffSess'); $('meBox').classList.add('hidden'); show('loginView'); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function has(r) { return D && D.roles.indexOf(r) >= 0; }
+/* 頁內對話框（取代瀏覽器的 confirm/prompt，避免出現「網址 says」） */
+function ask(o) {
+  return new Promise(resolve => {
+    $('mT').textContent = o.title || '艾可國際';
+    $('mB').textContent = o.msg || '';
+    const inp = $('mIn'); inp.classList.toggle('hidden', !o.input);
+    inp.type = o.type || 'text'; inp.value = o.value || ''; inp.placeholder = o.placeholder || ''; inp.readOnly = !!o.readOnly;
+    $('mErr').textContent = '';
+    $('mYes').textContent = o.ok || '確定';
+    $('mYes').className = o.danger ? 'danger' : 'primary';
+    $('mNo').classList.toggle('hidden', !!o.noCancel);
+    $('modal').classList.remove('hidden');
+    setTimeout(() => { if (o.input) { inp.focus(); if (o.readOnly) inp.select(); } else $('mYes').focus(); }, 50);
+    const close = v => { $('modal').classList.add('hidden'); $('mYes').onclick = $('mNo').onclick = inp.onkeydown = null; resolve(v); };
+    $('mYes').onclick = () => {
+      if (!o.input) return close(true);
+      const v = inp.value.trim();
+      const bad = o.check ? o.check(v) : (o.required && !v ? '請填寫' : '');
+      if (bad) { $('mErr').textContent = bad; return; }
+      close(v);
+    };
+    $('mNo').onclick = () => close(null);
+    inp.onkeydown = e => { if (e.key === 'Enter') $('mYes').click(); };
+  });
+}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 function copy(text, btn) {
   const done = () => { const t = btn.textContent; btn.textContent = '已複製 ✓'; setTimeout(() => btn.textContent = t, 1500); };
-  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => prompt('請手動複製：', text));
-  else prompt('請手動複製：', text);
+  const manual = () => ask({ title: '請手動複製', msg: '長按（或 Ctrl+C）複製下面的文字：', input: true, value: text, readOnly: true, ok: '好了', noCancel: true });
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, manual);
+  else manual();
 }
-function kolMsg(c, link) { return c.kolName + ' 您好，這是' + D.company + '「' + c.project + '」的勞務報酬單，請用手機開啟，收 Email 驗證碼後確認金額並簽名：' + link; }
+function kolMsg(c, link) { return c.kolName + ' 您好，這是' + D.company + '「' + c.project + '」的勞務報酬單／請款單，請用手機開啟，收 Email 驗證碼後確認金額並簽名（公司或工作室開發票也用同一個連結）：' + link; }
 
 // ---- 登入 ----
 $('sendBtn').onclick = () => {
@@ -239,26 +273,27 @@ function fillBody(box, c) {
 
   if (c.link) {
     btn('複製給 KOL 的訊息', 'ghost', b => copy(kolMsg(c, c.link), b));
-    btn('重寄邀請信', 'ghost', b => {
-      if (!confirm('寄邀請信到 ' + c.kolEmail + '？')) return;
+    btn('重寄邀請信', 'ghost', async b => {
+      if (!await ask({ title: '重寄邀請信', msg: '寄邀請信到 ' + c.kolEmail + '？', ok: '寄出' })) return;
       b.disabled = true;
       call('staffResendInvite', [SESS, c.id], () => { b.disabled = false; b.textContent = '已寄出 ✓'; }, m => { b.disabled = false; err.textContent = m; });
     });
-    btn('修改 KOL Email', 'ghost', b => {
-      const v = prompt('新的 KOL Email（驗證碼會寄到這裡）：', c.kolEmail);
+    btn('修改 KOL Email', 'ghost', async b => {
+      const v = await ask({ title: '修改 KOL Email', msg: '驗證碼會寄到這個信箱：', input: true, type: 'email', value: c.kolEmail,
+        check: x => !x ? '請填 Email' : !EMAIL_RE.test(x) ? 'Email 格式不正確' : '' });
       if (!v) return;
       b.disabled = true;
       call('staffUpdateKolEmail', [SESS, c.id, v], replace, m => { b.disabled = false; err.textContent = m; });
     });
   }
   if (has('approvers') && c.status === '待主管審核') {
-    btn('核准', 'primary', b => {
-      if (!confirm('核准 ' + c.kolName + '／' + c.project + '，實領 ' + fmt(c.net) + '？')) return;
+    btn('核准', 'primary', async b => {
+      if (!await ask({ title: '核准', msg: '核准 ' + c.kolName + '／' + c.project + '，實領 ' + fmt(c.net) + '？', ok: '核准' })) return;
       b.disabled = true;
       call('staffReview', [SESS, c.id, 'approve', ''], replace, m => { b.disabled = false; err.textContent = m; });
     });
-    btn('退回', 'danger', b => {
-      const r = prompt('退回原因（會寄給建立案件的行銷同仁）：');
+    btn('退回', 'danger', async b => {
+      const r = await ask({ title: '退回', msg: '退回原因（會寄給建立案件的行銷同仁）：', input: true, required: true, ok: '退回', danger: true });
       if (!r) return;
       b.disabled = true;
       call('staffReview', [SESS, c.id, 'reject', r], replace, m => { b.disabled = false; err.textContent = m; });
@@ -280,10 +315,25 @@ $('nKol').onchange = () => {
   $('nName').value = k ? k.name : ''; $('nEmail').value = k ? k.email : '';
   $('nName').disabled = !!k;
 };
+/* 建案欄位即時檢查 */
+const NRULES = {
+  nEmail: v => !v ? '請填 KOL Email' : !EMAIL_RE.test(v) ? 'Email 格式不正確' : '',
+  nAmount: v => { const n = v.replace(/[,\s]/g, ''); return !n ? '請填金額' : !/^\d+$/.test(n) ? '金額只能是數字' : Number(n) <= 0 ? '金額要大於 0' : ''; },
+  nEnd: v => (v && $('nStart').value && v < $('nStart').value) ? '迄日早於起日' : '',
+};
+function nCheck(id) { const m = NRULES[id]($(id).value.trim()); $('e_' + id).textContent = m; $(id).classList.toggle('bad', !!m); return m; }
+Object.keys(NRULES).forEach(id => {
+  $(id).addEventListener('blur', () => { if ($(id).value.trim()) nCheck(id); });
+  $(id).addEventListener('input', () => { if ($(id).classList.contains('bad')) nCheck(id); });
+});
+$('nStart').addEventListener('change', () => nCheck('nEnd'));
+$('nEnd').addEventListener('change', () => nCheck('nEnd'));
 $('createBtn').onclick = () => {
+  const bad = Object.keys(NRULES).filter(nCheck);
+  if (bad.length) { $('newErr').textContent = '請先修正紅字的欄位'; $(bad[0]).focus(); return; }
   const f = { dept: $('nDept').value, kolCode: $('nKol').value, kolName: $('nName').value, kolEmail: $('nEmail').value,
     project: $('nProject').value, start: $('nStart').value, end: $('nEnd').value, content: $('nContent').value,
-    amount: $('nAmount').value, category: $('nCat').value, sendEmail: $('nSend').checked };
+    amount: $('nAmount').value.replace(/[,\s]/g, ''), category: $('nCat').value, sendEmail: $('nSend').checked };
   const b = $('createBtn'); b.disabled = true; $('newErr').textContent = ''; $('newDone').classList.add('hidden');
   call('staffCreateCase', [SESS, f], c => {
     b.disabled = false;
@@ -292,6 +342,7 @@ $('createBtn').onclick = () => {
     $('newMsg').value = c.link ? kolMsg(c, c.link) : '（「設定」分頁還沒填網頁網址，無法產生連結）';
     $('newDone').classList.remove('hidden');
     ['nName', 'nEmail', 'nProject', 'nContent', 'nAmount', 'nStart', 'nEnd'].forEach(k => $(k).value = '');
+    Object.keys(NRULES).forEach(k => { $('e_' + k).textContent = ''; $(k).classList.remove('bad'); });
     $('nKol').value = ''; $('nName').disabled = false; $('nSend').checked = false;
   }, m => { b.disabled = false; $('newErr').textContent = m; });
 };
@@ -299,5 +350,10 @@ $('copyNew').onclick = () => copy($('newMsg').value, $('copyNew'));
 
 if (SESS) load(); else show('loginView');
 </script>
+<div id="modal" class="modal-bg hidden"><div class="modal">
+  <div class="mt" id="mT"></div><div class="mb" id="mB"></div>
+  <input type="text" id="mIn" class="hidden"><div class="fe" id="mErr"></div>
+  <div class="ma"><button type="button" class="ghost" id="mNo">取消</button><button type="button" class="primary" id="mYes">確定</button></div>
+</div></div>
 </body>
 </html>

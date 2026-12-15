@@ -52,6 +52,19 @@
   .linkbtn { background:none; color:var(--accent); padding:0; text-decoration:underline; font-size:13px; }
   details.privacy { font-size:13px; color:var(--mute); margin-top:4px; }
   .hidden { display:none !important; }
+  .fe { color:var(--warn); font-size:13px; margin-top:4px; min-height:0; }
+  .fe:empty { display:none; }
+  .fw { color:#9a6700; font-size:13px; margin-top:4px; }
+  .fw:empty { display:none; }
+  input.bad, select.bad { border-color:var(--warn); background:#fff8f7; }
+  input.good { border-color:#7bb89f; }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .modal { background:#fff; border-radius:14px; max-width:420px; width:100%; padding:18px 18px 14px; box-shadow:0 8px 30px rgba(0,0,0,.25); }
+  .modal .mt { font-size:13px; color:var(--mute); margin-bottom:4px; }
+  .modal .mb { white-space:pre-wrap; margin-bottom:14px; }
+  .modal .ma { display:flex; gap:8px; justify-content:flex-end; }
+  .modal .ma button { padding:10px 16px; }
+  .invbox { background:#f1f6ff; border:1px solid #c9d9f5; border-radius:10px; padding:10px 12px; font-size:14px; margin-top:10px; }
   .center { text-align:center; padding:50px 10px; color:var(--mute); }
   .done-icon { width:54px; height:54px; border-radius:50%; background:var(--accent); color:#fff; font-size:30px; display:flex; align-items:center; justify-content:center; margin:0 auto 10px; }
 </style>
@@ -60,7 +73,7 @@
 <div class="wrap">
   <header>
     <div class="co" id="co">艾可國際股份有限公司</div>
-    <h1>勞務報酬單</h1>
+    <h1 id="docTitle">勞務報酬單</h1>
   </header>
 
   <div id="loading" class="center">載入中…</div>
@@ -107,7 +120,26 @@
     </div>
 
     <div class="card">
-      <h2><span class="n">2</span>所得類別與身分</h2>
+      <h2><span class="n">2</span>請款方式</h2>
+      <div id="modeOpts"></div>
+      <div id="invWrap" class="hidden">
+        <div class="invbox" id="invInfo"></div>
+        <label class="f">發票號碼 <small>（2 碼英文＋8 碼數字）</small></label>
+        <input type="text" id="invoiceNo" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例如 AB12345678" maxlength="11">
+        <div class="fe" id="e_invoiceNo"></div>
+        <div class="up" style="margin-top:10px">
+          <div class="t">發票照片或電子發票證明聯 <small>（選填，有的話請附上）</small></div>
+          <input type="file" id="fInvoice" accept="image/*,application/pdf">
+          <img id="pInvoice" class="hidden" alt="">
+        </div>
+        <div class="calc" style="margin-top:14px">
+          <div class="l"><span>發票金額<small>含 5% 營業稅</small></span><span id="iAmt"></span></div>
+          <div class="l"><span>代扣所得稅／補充保費<small>公司行號開立發票，免扣</small></span><span>NT$ 0</span></div>
+          <div class="l net"><span>實際匯入</span><span id="iNet"></span></div>
+        </div>
+      </div>
+      <div id="persWrap">
+      <h2 style="margin-top:16px">所得類別與身分</h2>
       <div id="catLocked" class="note hidden">所得類別已由本公司會計指定，無法更改。</div>
       <div id="catOpts"></div>
       <p class="hint">不確定的話選預設的「9B 稿費」即可，本公司會計會再確認。</p>
@@ -117,6 +149,7 @@
       <div id="natWrap" class="hidden">
         <label class="f">國籍</label>
         <input type="text" id="nationality" placeholder="例如：日本">
+        <div class="fe" id="e_nationality"></div>
       </div>
 
       <label class="chk" style="margin-top:14px"><input type="checkbox" id="exemptChk">
@@ -145,52 +178,66 @@
         <div class="l net"><span>實際匯入</span><span id="cNet"></span></div>
       </div>
       <p class="hint">代扣的所得稅會在明年報稅時多退少補；補充保費繳給健保署，不會退還。</p>
-      <p class="hint"><button type="button" class="linkbtn" id="invoiceBtn">我是公司或工作室，會開立發票</button></p>
+      </div>
     </div>
 
     <div class="card">
-      <h2><span class="n">3</span>個人與匯款資料</h2>
+      <h2><span class="n">3</span><span id="sec3T">個人與匯款資料</span></h2>
       <div id="reuseBox" class="hidden">
         <p style="margin-top:0">您之前合作過，系統已有您的資料：</p>
         <dl class="kv" id="exKv" style="margin-bottom:10px"></dl>
         <label class="opt on" id="optReuse"><input type="radio" name="reuse" value="1" checked><div><b>沿用這份資料</b><span>不用再上傳證件</span></div></label>
         <label class="opt" id="optUpdate"><input type="radio" name="reuse" value="0"><div><b>資料有變更，我要重新填寫</b><span>例如換了匯款帳戶或地址</span></div></label>
+        <div id="bcFix" class="hidden">
+          <label class="f">請補填分行代碼 <small>（4 碼數字）</small></label>
+          <input type="text" id="branchCodeFix" inputmode="numeric" maxlength="4" autocomplete="off">
+          <div class="fe" id="e_branchCodeFix"></div>
+        </div>
       </div>
 
       <div id="personal">
-        <label class="f">姓名 <small>（與身分證相同）</small></label>
+        <label class="f"><span id="nameL">姓名</span> <small id="nameS">（與身分證相同）</small></label>
         <input type="text" id="name" autocomplete="name">
+        <div class="fe" id="e_name"></div>
         <label class="f" id="idLabel">身分證字號</label>
         <input type="text" id="idNo" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <div class="fe" id="e_idNo"></div>
         <div class="row2">
-          <div><label class="f">手機</label><input type="tel" id="phone" autocomplete="tel"></div>
-          <div><label class="f">Email <small>（收付款通知）</small></label><input type="email" id="email" autocomplete="email"></div>
+          <div><label class="f"><span id="phoneL">手機</span></label><input type="tel" id="phone" autocomplete="tel" placeholder="0912345678"><div class="fe" id="e_phone"></div></div>
+          <div><label class="f">Email <small>（收付款通知）</small></label><input type="email" id="email" autocomplete="email"><div class="fe" id="e_email"></div></div>
         </div>
-        <label class="f">戶籍地址 <small>（與身分證背面相同）</small></label>
+        <label class="f"><span id="addrL">戶籍地址</span> <small id="addrS">（與身分證背面相同）</small></label>
         <input type="text" id="address" autocomplete="street-address">
+        <div class="fe" id="e_address"></div>
 
         <label class="f" style="margin-top:18px">匯款銀行</label>
         <input type="text" id="bank" list="banks" placeholder="輸入銀行名稱或代碼，例如 822 或 中國信託">
         <datalist id="banks"></datalist>
+        <div class="fe" id="e_bank"></div>
         <div class="row2">
-          <div><label class="f">分行</label><input type="text" id="branch" placeholder="例如 信義分行"></div>
-          <div><label class="f">戶名</label><input type="text" id="holder"></div>
+          <div><label class="f">分行名稱</label><input type="text" id="branch" placeholder="例如 信義分行"><div class="fe" id="e_branch"></div></div>
+          <div><label class="f">分行代碼 <small>（4 碼）</small></label><input type="text" id="branchCode" inputmode="numeric" maxlength="4" placeholder="例如 0123" autocomplete="off"><div class="fe" id="e_branchCode"></div></div>
         </div>
+        <p class="hint">分行代碼印在存摺封面，或在網路銀行「帳戶資訊」可查到（7 碼「銀行＋分行代號」的後 4 碼）。</p>
+        <label class="f">戶名</label>
+        <input type="text" id="holder">
+        <div class="fe" id="e_holder"></div><div class="fw" id="w_holder"></div>
         <label class="f">帳號 <small>（只填數字）</small></label>
         <input type="text" id="account" inputmode="numeric" autocomplete="off">
-        <p class="hint">請提供本人帳戶。</p>
+        <div class="fe" id="e_account"></div>
+        <p class="hint" id="acctHint">請提供本人帳戶。</p>
 
-        <label class="f" style="margin-top:18px">證件與存摺 <small>（拍照或上傳，第一次合作必附）</small></label>
-        <div class="up"><div class="t" id="upFrontT">身分證正面</div><input type="file" id="fFront" accept="image/*,application/pdf"><img id="pFront" class="hidden" alt=""></div>
+        <label class="f" style="margin-top:18px" id="docsL">證件與存摺 <small>（拍照或上傳，第一次合作必附）</small></label>
+        <div class="up" id="upFrontW"><div class="t" id="upFrontT">身分證正面</div><input type="file" id="fFront" accept="image/*,application/pdf"><img id="pFront" class="hidden" alt=""></div>
         <div class="up" id="upBackW"><div class="t">身分證反面</div><input type="file" id="fBack" accept="image/*,application/pdf"><img id="pBack" class="hidden" alt=""></div>
-        <div class="up"><div class="t">存摺封面（有帳號那一頁）</div><input type="file" id="fBook" accept="image/*,application/pdf"><img id="pBook" class="hidden" alt=""></div>
+        <div class="up"><div class="t" id="bookT">存摺封面（有帳號那一頁）</div><input type="file" id="fBook" accept="image/*,application/pdf"><img id="pBook" class="hidden" alt=""></div>
         <p class="hint">影本只用於本次報酬核銷、扣繳申報與匯款，存放在僅會計、出納可存取的空間。</p>
       </div>
     </div>
 
     <div class="card">
       <h2><span class="n">4</span>確認並簽名</h2>
-      <label class="chk"><input type="checkbox" id="agreeAmount"><span>我已確認上方的報酬金額、扣繳金額與匯款資料正確。</span></label>
+      <label class="chk"><input type="checkbox" id="agreeAmount"><span id="agreeT">我已確認上方的報酬金額、扣繳金額與匯款資料正確。</span></label>
       <label class="chk"><input type="checkbox" id="agreePrivacy"><span>我同意<span id="coName2">本公司</span>依下方告知事項蒐集、處理及利用我的個人資料。</span></label>
       <details class="privacy"><summary>個人資料蒐集告知</summary>
         <p>一、蒐集目的：勞務報酬給付、所得稅扣繳與申報、二代健保補充保費扣繳與申報、會計記帳及稽核。<br>
@@ -203,10 +250,11 @@
       <canvas id="sig"></canvas>
       <div style="text-align:right;margin-top:6px"><button type="button" class="ghost" id="sigClear">清除重簽</button></div>
       <div class="err" id="err"></div>
-      <button type="button" class="primary" id="submitBtn" style="margin-top:12px">送出勞務報酬單</button>
+      <button type="button" class="primary" id="submitBtn" style="margin-top:12px">送出</button>
     </div>
   </form>
 </div>
+<div id="modal" class="modal-bg hidden"><div class="modal"><div class="mt" id="modalT">艾可國際</div><div class="mb" id="modalB"></div><div class="ma"><button type="button" class="primary" id="modalOk" style="width:auto">知道了</button></div></div></div>
 
 <script>
 /* google.script.run 相容層：改用 fetch 呼叫 Apps Script API（不帶 cookie，不受 Google 登入狀態影響） */
@@ -242,6 +290,10 @@
   var tax = 0, nhi = 0, taxNote = '', nhiNote = '', nhiCode = '', nhiThreshold = 0;
   function n(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
+  if (cat === 'INV') {
+    return { amount: amount, category: 'INV', tax: 0, nhi: 0, net: amount,
+      taxNote: '公司行號開立發票，免扣繳', nhiNote: '公司行號，免扣補充保費', nhiCode: '' };
+  }
   if (cat === '9A' || cat === '9B') {
     nhiCode = '65';
     nhiThreshold = proThreshold;
@@ -319,11 +371,24 @@ const RES = [
   ['外國籍在台滿183天', '外國籍，今年在台已滿 183 天', ''],
   ['外國籍未滿183天', '外國籍，今年在台未滿 183 天', ''],
 ];
+const MODES = [
+  ['personal', '個人（勞務報酬單）', '由本公司代扣所得稅與二代健保補充保費，免開發票。'],
+  ['invoice', '公司或工作室（開立統一發票）', '已辦營業登記、會開發票給本公司，不代扣稅費。'],
+];
 const BANKS = ['004 臺灣銀行','005 土地銀行','006 合作金庫','007 第一銀行','008 華南銀行','009 彰化銀行','011 上海商銀','012 台北富邦',
   '013 國泰世華','017 兆豐銀行','048 王道銀行','050 臺灣企銀','052 渣打銀行','053 台中銀行','054 京城銀行','081 匯豐銀行',
   '101 瑞興銀行','102 華泰銀行','103 新光銀行','108 陽信銀行','118 板信銀行','147 三信銀行','700 中華郵政','803 聯邦銀行',
   '805 遠東銀行','806 元大銀行','807 永豐銀行','808 玉山銀行','809 凱基銀行','810 星展銀行','812 台新銀行','816 安泰銀行',
   '822 中國信託','823 將來銀行','824 連線銀行','826 樂天銀行'];
+
+/* ---------- 頁內訊息框（取代瀏覽器 alert） ---------- */
+function notice(msg, title) {
+  $('modalT').textContent = title || (D && D.company) || '艾可國際';
+  $('modalB').textContent = msg;
+  $('modal').classList.remove('hidden');
+  $('modalOk').focus();
+}
+$('modalOk').addEventListener('click', () => $('modal').classList.add('hidden'));
 
 function showFatal(msg) { $('loading').classList.add('hidden'); $('form').classList.add('hidden'); $('fatal').classList.remove('hidden'); $('fatalMsg').textContent = msg; }
 
@@ -342,22 +407,147 @@ function radioGroup(box, name, items, value, disabled) {
   });
 }
 const val = name => { const x = document.querySelector('input[name="' + name + '"]:checked'); return x ? x.value : ''; };
+const isInv = () => val('mode') === 'invoice';
+const reuse = () => !!D.existing && !$('reuseBox').classList.contains('hidden') && val('reuse') === '1';
 
+/* ---------- 格式檢查 ---------- */
+const TW_LETTER = 'ABCDEFGHJKLMNPQRSTUVXYWZIO';
+function twIdOk(id) {               // 身分證、新式居留證（第 2 碼 8/9）
+  if (!/^[A-Z][1289]\d{8}$/.test(id)) return false;
+  const n = TW_LETTER.indexOf(id[0]) + 10;
+  let sum = Math.floor(n / 10) + (n % 10) * 9;
+  for (let i = 1; i < 9; i++) sum += Number(id[i]) * (9 - i);
+  return (sum + Number(id[9])) % 10 === 0;
+}
+function taxIdOk(no) {              // 統一編號
+  if (!/^\d{8}$/.test(no)) return false;
+  const w = [1, 2, 1, 2, 1, 2, 4, 1];
+  let sum = 0;
+  for (let i = 0; i < 8; i++) { const p = Number(no[i]) * w[i]; sum += Math.floor(p / 10) + (p % 10); }
+  if (sum % 5 === 0) return true;
+  return no[6] === '7' && (sum + 1) % 5 === 0;
+}
+const digits = s => String(s || '').replace(/[\s\-()]/g, '');
+function bankParts() {
+  const s = $('bank').value.trim();
+  const m = s.match(/^(\d{3})\s*(.*)$/);
+  if (m) { const hit = BANKS.find(b => b.indexOf(m[1]) === 0); return { code: m[1], name: m[2] || (hit || '').slice(4), known: !!hit }; }
+  const hit = BANKS.find(b => b.slice(4) === s || b.slice(4).indexOf(s) >= 0 && s.length >= 2);
+  return hit ? { code: hit.slice(0, 3), name: hit.slice(4), known: true } : { code: '', name: s, known: false };
+}
+
+// 每個欄位：回傳錯誤字串（空字串＝OK）
+const RULES = {
+  name: v => !v ? (isInv() ? '請填公司／工作室名稱' : '請填姓名') : '',
+  idNo: v => {
+    v = v.toUpperCase().replace(/\s/g, '');
+    if (isInv()) return !v ? '請填統一編號' : !/^\d{8}$/.test(v) ? '統一編號是 8 碼數字' : !taxIdOk(v) ? '統一編號檢查碼不對，請再核對一次' : '';
+    if (val('res') === '本國籍') return !v ? '請填身分證字號' : !/^[A-Z]\d{9}$/.test(v) ? '身分證字號是 1 個英文字母＋9 碼數字' : !twIdOk(v) ? '身分證字號檢查碼不對，請再核對一次' : '';
+    if (!v) return '請填居留證號或護照號碼';
+    if (/^[A-Z][89]\d{8}$/.test(v) && !twIdOk(v)) return '居留證號檢查碼不對，請再核對一次';
+    return /^[A-Z0-9]{6,12}$/.test(v) ? '' : '格式不正確，只能有英文字母和數字';
+  },
+  phone: v => {
+    const d = digits(v).replace(/#\d+$/, '');
+    if (!d) return '請填' + (isInv() ? '聯絡電話' : '手機');
+    if (/^\+\d{8,15}$/.test(d)) return '';
+    if (/^09/.test(d)) return /^09\d{8}$/.test(d) ? '' : '手機號碼是 09 開頭共 10 碼';
+    return /^0[2-8]\d{7,8}$/.test(d) ? '' : '電話格式不正確（手機 09 開頭 10 碼，市話請含區碼）';
+  },
+  email: v => !v ? '' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Email 格式不正確',
+  address: v => !v ? '請填' + (isInv() ? '公司地址' : '戶籍地址') : v.length < 6 ? '地址好像不完整' : '',
+  bank: v => { if (!v) return '請選擇匯款銀行'; const b = bankParts(); return !b.code ? '請從清單選擇，或輸入 3 碼銀行代碼' : !b.known ? '找不到代碼 ' + b.code + ' 的銀行，請再確認' : ''; },
+  branch: v => !v ? '請填分行名稱' : '',
+  branchCode: v => !v ? '請填分行代碼' : !/^\d{4}$/.test(v) ? '分行代碼是 4 碼數字' : '',
+  branchCodeFix: v => !v ? '請補填分行代碼' : !/^\d{4}$/.test(v) ? '分行代碼是 4 碼數字' : '',
+  holder: v => !v ? '請填戶名' : '',
+  account: v => { const d = digits(v); return !d ? '請填帳號' : !/^\d+$/.test(d) ? '帳號只能是數字' : (d.length < 6 || d.length > 16) ? '帳號長度不對（一般是 10～14 碼）' : ''; },
+  nationality: v => !v ? '請填國籍' : '',
+  invoiceNo: v => { const d = v.toUpperCase().replace(/[\s-]/g, ''); return !d ? '請填發票號碼' : !/^[A-Z]{2}\d{8}$/.test(d) ? '發票號碼是 2 碼英文＋8 碼數字，例如 AB12345678' : ''; },
+};
+const touched = {};
+function active(id) {   // 欄位目前是否需要檢查
+  const el = $(id);
+  if (!el) return false;
+  if (id === 'invoiceNo') return isInv();
+  if (id === 'branchCodeFix') return reuse() && !$('bcFix').classList.contains('hidden');
+  if (id === 'nationality') return !reuse() && !isInv() && val('res') !== '本國籍' && !!val('res');
+  return !reuse();
+}
+function check(id, force) {
+  const el = $(id), box = $('e_' + id);
+  if (!active(id)) { if (box) box.textContent = ''; el.classList.remove('bad', 'good'); return ''; }
+  const msg = RULES[id](el.value.trim());
+  const show = force || touched[id];
+  if (box) box.textContent = show ? msg : '';
+  el.classList.toggle('bad', !!(show && msg));
+  el.classList.toggle('good', !!(show && !msg && el.value.trim()));
+  if (id === 'holder' || id === 'name') holderWarn();
+  return msg;
+}
+function holderWarn() {
+  const h = $('holder').value.trim(), n = $('name').value.trim();
+  $('w_holder').textContent = (!reuse() && h && n && h !== n)
+    ? (isInv() ? '戶名和公司名稱不同，請確認是公司（工作室）的帳戶' : '戶名和姓名不同，請確認是本人帳戶') : '';
+}
+Object.keys(RULES).forEach(id => {
+  const el = $(id); if (!el) return;
+  el.addEventListener('blur', () => { if (el.value.trim()) touched[id] = true; check(id); });
+  el.addEventListener('input', () => {
+    // 長度夠了就即時檢查；已經提示過錯誤的，改對後馬上消掉
+    const v = el.value.trim();
+    const full = { idNo: 10, branchCode: 4, branchCodeFix: 4, invoiceNo: 10, phone: 10 }[id];
+    if (full && v.replace(/[\s-]/g, '').length >= full) touched[id] = true;
+    if (id === 'idNo' && isInv() && v.length >= 8) touched[id] = true;
+    check(id);
+  });
+});
+['idNo', 'invoiceNo'].forEach(id => $(id).addEventListener('change', () => { $(id).value = $(id).value.toUpperCase().replace(/\s/g, ''); }));
+$('bank').addEventListener('change', () => { touched.bank = true; check('bank'); });
+
+/* ---------- 畫面切換 ---------- */
 function onChange() {
+  const inv = isInv();
   const res = val('res');
-  $('natWrap').classList.toggle('hidden', res === '本國籍' || !res || reuse());
-  $('idLabel').textContent = res === '本國籍' ? '身分證字號' : '居留證號（或護照號碼）';
+  $('invWrap').classList.toggle('hidden', !inv);
+  $('persWrap').classList.toggle('hidden', inv);
+  $('docTitle').textContent = inv ? '請款確認單' : '勞務報酬單';
+  $('sec3T').textContent = inv ? '公司與匯款資料' : '個人與匯款資料';
+  $('nameL').textContent = inv ? '公司／工作室名稱' : '姓名';
+  $('nameS').textContent = inv ? '（與發票上相同）' : '（與身分證相同）';
+  $('phoneL').textContent = inv ? '聯絡電話' : '手機';
+  $('addrL').textContent = inv ? '公司地址' : '戶籍地址';
+  $('addrS').textContent = inv ? '（營業登記地址）' : '（與身分證背面相同）';
+  $('idLabel').textContent = inv ? '統一編號' : res === '本國籍' ? '身分證字號' : '居留證號（或護照號碼）';
+  $('idNo').setAttribute('inputmode', inv ? 'numeric' : 'text');
+  $('acctHint').textContent = inv ? '請提供公司（工作室）名義的帳戶。' : '請提供本人帳戶。';
+  $('docsL').innerHTML = inv ? '存摺 <small>（拍照或上傳，第一次合作必附）</small>' : '證件與存摺 <small>（拍照或上傳，第一次合作必附）</small>';
+  $('upFrontW').classList.toggle('hidden', inv);
   $('upFrontT').textContent = res === '本國籍' ? '身分證正面' : '居留證或護照';
-  $('upBackW').classList.toggle('hidden', res !== '本國籍');
+  $('upBackW').classList.toggle('hidden', inv || res !== '本國籍');
+  $('agreeT').textContent = inv ? '我已確認上方的請款金額、發票與匯款資料正確。' : '我已確認上方的報酬金額、扣繳金額與匯款資料正確。';
+  $('submitBtn').textContent = inv ? '送出請款確認單' : '送出勞務報酬單';
+  $('natWrap').classList.toggle('hidden', inv || res === '本國籍' || !res || reuse());
   $('exemptWrap').classList.toggle('hidden', !$('exemptChk').checked);
-  const c = calcWithholding({ amount: D.amount, category: val('cat') || D.category, residency: res || '本國籍',
+
+  // 以前的資料是另一種請款方式，就不能直接沿用
+  if (D.existing) {
+    const same = !!D.existing.isCompany === inv;
+    $('reuseBox').classList.toggle('hidden', !same);
+    $('bcFix').classList.toggle('hidden', !same || !!D.existing.hasBranchCode || val('reuse') !== '1');
+    $('personal').classList.toggle('hidden', reuse());
+  }
+  holderWarn();
+  Object.keys(RULES).forEach(id => { if ($(id) && touched[id]) check(id); });
+
+  const c = calcWithholding({ amount: D.amount, category: inv ? 'INV' : (val('cat') || D.category), residency: res || '本國籍',
     nhiExempt: $('exemptChk').checked ? $('exemptReason').value : '', cfg: D.cfg });
   $('cAmt').textContent = fmt(c.amount);
   $('cTax').textContent = '− ' + fmt(c.tax); $('cTaxN').textContent = c.taxNote;
   $('cNhi').textContent = '− ' + fmt(c.nhi); $('cNhiN').textContent = c.nhiNote;
   $('cNet').textContent = fmt(c.net);
+  $('iAmt').textContent = fmt(D.amount); $('iNet').textContent = fmt(D.amount);
 }
-const reuse = () => !!D.existing && val('reuse') === '1';
 
 function kv(box, pairs) {
   box.innerHTML = '';
@@ -373,26 +563,29 @@ function render(d) {
   if (d.note) { $('rejectNote').textContent = d.note; $('rejectNote').classList.remove('hidden'); }
   $('vProject').textContent = d.project; $('vPeriod').textContent = d.period;
   $('vContent').textContent = d.content; $('vAmount').textContent = fmt(d.amount);
-  radioGroup($('catOpts'), 'cat', CATS, d.category, d.categoryLocked);
-  if (d.categoryLocked && !CATS.some(c => c[0] === d.category)) {
+  $('invInfo').textContent = '發票請開給：' + d.company + (d.companyTaxId ? '（統一編號 ' + d.companyTaxId + '）' : '') +
+    '\n發票總金額（含稅）：' + fmt(d.amount) + '　品名可寫：' + d.project;
+  $('invInfo').style.whiteSpace = 'pre-wrap';
+  const startInv = d.residency === '公司行號' || !!(d.existing && d.existing.isCompany);
+  radioGroup($('modeOpts'), 'mode', MODES, startInv ? 'invoice' : 'personal', d.categoryLocked);
+  radioGroup($('catOpts'), 'cat', CATS, d.category === 'INV' ? '9B' : d.category, d.categoryLocked);
+  if (d.categoryLocked && d.category !== 'INV' && !CATS.some(c => c[0] === d.category)) {
     radioGroup($('catOpts'), 'cat', [[d.category, d.category + ' 其他所得', '']], d.category, true);
   }
   $('catLocked').classList.toggle('hidden', !d.categoryLocked);
-  radioGroup($('resOpts'), 'res', RES, d.residency || '本國籍');
+  radioGroup($('resOpts'), 'res', RES, RES.some(r => r[0] === d.residency) ? d.residency : '本國籍');
   $('name').value = d.name || ''; $('email').value = d.email || ''; $('holder').value = d.name || '';
   $('banks').innerHTML = BANKS.map(b => '<option value="' + b + '">').join('');
   if (d.existing) {
     const e = d.existing;
-    $('reuseBox').classList.remove('hidden');
-    kv($('exKv'), [['姓名', e.name], ['證號', e.idMasked], ['手機', e.phone], ['地址', e.address], ['銀行', e.bank], ['帳號', e.accountMasked], ['戶名', e.holder]]);
+    kv($('exKv'), [[e.isCompany ? '名稱' : '姓名', e.name], [e.isCompany ? '統編' : '證號', e.idMasked], ['電話', e.phone], ['地址', e.address], ['銀行', e.bank], ['帳號', e.accountMasked], ['戶名', e.holder]]);
     $('name').value = e.name || d.name || ''; $('email').value = e.email || d.email || ''; $('holder').value = e.holder || '';
     if (e.nhiExempt) { $('exemptChk').checked = true; const s = $('exemptReason'); for (const o of s.options) if (o.value === e.nhiExempt) s.value = e.nhiExempt; }
     if (e.hasProof) $('proofHas').classList.remove('hidden');
     document.querySelectorAll('input[name="reuse"]').forEach(r => r.addEventListener('change', () => {
       $('optReuse').classList.toggle('on', val('reuse') === '1'); $('optUpdate').classList.toggle('on', val('reuse') === '0');
-      $('personal').classList.toggle('hidden', reuse()); onChange();
+      onChange();
     }));
-    $('personal').classList.add('hidden');
   }
   onChange();
   setupSig();
@@ -402,7 +595,8 @@ function renderDone(s, status) {
   $('form').classList.add('hidden'); $('doneView').classList.remove('hidden');
   $('doneTitle').textContent = status === '已付款' ? '款項已匯出' : '已收到，謝謝！';
   $('doneStatus').textContent = '目前狀態：' + status + (s && s.submittedAt ? '　送出時間：' + s.submittedAt : '') + (s && s.paidAt ? '　付款日：' + s.paidAt : '');
-  if (s) kv($('doneKv'), [['所得類別', s.category], ['代扣所得稅', fmt(s.tax)], ['補充保費', fmt(s.nhi)], ['實際匯入', fmt(s.net)]]);
+  if (s && s.category === 'INV') kv($('doneKv'), [['請款方式', '公司行號開立發票'], ['實際匯入', fmt(s.net)]]);
+  else if (s) kv($('doneKv'), [['所得類別', s.category], ['代扣所得稅', fmt(s.tax)], ['補充保費', fmt(s.nhi)], ['實際匯入', fmt(s.net)]]);
 }
 
 /* ---------- 檔案 ---------- */
@@ -428,15 +622,14 @@ function readFile(file) {
     img.src = url;
   });
 }
-[['fFront', 'idFront', 'pFront'], ['fBack', 'idBack', 'pBack'], ['fBook', 'passbook', 'pBook'], ['fProof', 'proof', 'pProof']].forEach(([inp, key, prev]) => {
+[['fFront', 'idFront', 'pFront'], ['fBack', 'idBack', 'pBack'], ['fBook', 'passbook', 'pBook'], ['fProof', 'proof', 'pProof'], ['fInvoice', 'invoice', 'pInvoice']].forEach(([inp, key, prev]) => {
   $(inp).addEventListener('change', async e => {
-    $('err').textContent = '';
     try {
       const data = await readFile(e.target.files[0]);
       files[key] = data;
       const p = $(prev);
       if (data && data.indexOf('data:image') === 0) { p.src = data; p.classList.remove('hidden'); } else p.classList.add('hidden');
-    } catch (x) { files[key] = null; e.target.value = ''; $('err').textContent = x.message; }
+    } catch (x) { files[key] = null; e.target.value = ''; notice(x.message); }
   });
 });
 
@@ -461,71 +654,57 @@ function setupSig() {
 }
 
 /* ---------- 送出 ---------- */
-function bankParts() {
-  const s = $('bank').value.trim();
-  const m = s.match(/^(\d{3})\s*(.*)$/);
-  if (m) return { code: m[1], name: m[2] || (BANKS.find(b => b.indexOf(m[1]) === 0) || '').slice(4) };
-  const hit = BANKS.find(b => b.slice(4) === s || b.slice(4).indexOf(s) >= 0 && s.length >= 2);
-  return hit ? { code: hit.slice(0, 3), name: hit.slice(4) } : { code: '', name: s };
-}
-
 $('submitBtn').addEventListener('click', () => {
   $('err').textContent = '';
-  const res = val('res');
-  const ex = $('exemptChk').checked;
+  const inv = isInv();
+  const res = inv ? '公司行號' : val('res');
+  const ex = !inv && $('exemptChk').checked;
+  let first = null;
+  const fieldErrs = Object.keys(RULES).filter(id => { touched[id] = true; const m = check(id, true); if (m && !first) first = $(id); return !!m; });
   const errs = [];
+  if (fieldErrs.length) errs.push('有 ' + fieldErrs.length + ' 個欄位要修正（紅字處）');
   if (!reuse()) {
-    if (!$('name').value.trim()) errs.push('請填姓名');
-    if (!$('idNo').value.trim()) errs.push('請填' + (res === '本國籍' ? '身分證字號' : '居留證號'));
-    if (!$('phone').value.trim()) errs.push('請填手機');
-    if (!$('address').value.trim()) errs.push('請填戶籍地址');
-    const b = bankParts(); if (!b.code) errs.push('請從清單選擇匯款銀行（需要 3 碼銀行代碼）');
-    if (!$('account').value.trim()) errs.push('請填帳號');
-    if (!$('holder').value.trim()) errs.push('請填戶名');
-    const has = D.existing && D.existing.hasDocs;
-    if (!has && !files.idFront) errs.push('請上傳' + (res === '本國籍' ? '身分證正面' : '居留證或護照'));
-    if (!has && res === '本國籍' && !files.idBack) errs.push('請上傳身分證反面');
-    if (!has && !files.passbook) errs.push('請上傳存摺封面');
+    const has = D.existing && D.existing.hasDocs && !D.existing.isCompany;
+    if (!inv && !has && !files.idFront) errs.push('請上傳' + (res === '本國籍' ? '身分證正面' : '居留證或護照'));
+    if (!inv && !has && res === '本國籍' && !files.idBack) errs.push('請上傳身分證反面');
+    if (!(D.existing && D.existing.hasBook) && !files.passbook) errs.push('請上傳存摺封面');
   }
-  if (res !== '本國籍' && !reuse() && !$('nationality').value.trim()) errs.push('請填國籍');
   if (ex && !files.proof && !(D.existing && D.existing.hasProof)) errs.push('勾選免扣補充保費，請上傳證明');
   if (!$('agreeAmount').checked) errs.push('請勾選確認金額');
   if (!$('agreePrivacy').checked) errs.push('請勾選同意個資告知');
   if (!sigDrawn) errs.push('請簽名');
-  if (errs.length) { $('err').textContent = errs.join('\n'); return; }
+  if (errs.length) {
+    $('err').textContent = errs.join('\n');
+    if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => first.focus({ preventScroll: true }), 400); }
+    return;
+  }
 
   const b = bankParts();
   const data = {
-    category: val('cat') || D.category, residency: res, nationality: $('nationality').value.trim(),
+    payMode: inv ? 'invoice' : 'personal', invoiceNo: inv ? $('invoiceNo').value.toUpperCase().replace(/[\s-]/g, '') : '',
+    category: inv ? 'INV' : (val('cat') || D.category), residency: res, nationality: $('nationality').value.trim(),
     nhiExemptReason: ex ? $('exemptReason').value : '', reuse: reuse(),
-    name: $('name').value.trim(), idNo: $('idNo').value.trim().toUpperCase(), phone: $('phone').value.trim(),
+    name: $('name').value.trim(), idNo: $('idNo').value.trim().toUpperCase(), phone: digits($('phone').value),
     email: $('email').value.trim(), address: $('address').value.trim(),
-    bankCode: b.code, bankName: b.name, branch: $('branch').value.trim(), account: $('account').value.replace(/[\s-]/g, ''),
+    bankCode: b.code, bankName: b.name, branch: $('branch').value.trim(),
+    branchCode: reuse() ? $('branchCodeFix').value.trim() : $('branchCode').value.trim(),
+    account: digits($('account').value),
     holder: $('holder').value.trim(), files: files, signature: $('sig').toDataURL('image/png'),
     agreeAmount: true, agreePrivacy: true,
   };
-  const btn = $('submitBtn');
+  const btn = $('submitBtn'), label = btn.textContent;
   btn.disabled = true; btn.textContent = '送出中，約需 10 秒…';
   google.script.run
     .withSuccessHandler(r => {
       window.scrollTo(0, 0);
       renderDone({ category: r.category, tax: r.tax, nhi: r.nhi, net: r.net }, '待主管審核');
     })
-    .withFailureHandler(e => { btn.disabled = false; btn.textContent = '送出勞務報酬單'; $('err').textContent = (e && e.message) || String(e); })
+    .withFailureHandler(e => { btn.disabled = false; btn.textContent = label; $('err').textContent = (e && e.message) || String(e); })
     .kolSubmit(CASE_ID, TOKEN, Object.assign(data, { sess: SESS }));
 });
 
 $('exemptChk').addEventListener('change', onChange);
 $('exemptReason').addEventListener('change', onChange);
-
-$('invoiceBtn').addEventListener('click', () => {
-  const note = prompt('請留下公司／工作室名稱與統一編號，我們的窗口會改用發票請款流程與您聯繫：');
-  if (note === null) return;
-  google.script.run
-    .withSuccessHandler(() => alert('已通知艾可窗口，會再與您聯繫。'))
-    .withFailureHandler(e => alert(e.message || e))
-    .kolInvoiceNotice(CASE_ID, TOKEN, note, SESS);
-});
 
 // ---- Email 驗證碼 ----
 const SESS_KEY = 'kolsess_' + CASE_ID;
@@ -535,6 +714,7 @@ function showGate() {
   google.script.run.withSuccessHandler(g => {
     $('loading').classList.add('hidden');
     $('gateEmail').textContent = g.emailMasked;
+    if (g.company) $('co').textContent = g.company;
     $('gateView').classList.remove('hidden');
   }).withFailureHandler(e => showFatal((e && e.message) || String(e))).kolGate(CASE_ID, TOKEN);
 }

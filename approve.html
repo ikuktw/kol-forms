@@ -83,6 +83,10 @@
   var tax = 0, nhi = 0, taxNote = '', nhiNote = '', nhiCode = '', nhiThreshold = 0;
   function n(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
+  if (cat === 'INV') {
+    return { amount: amount, category: 'INV', tax: 0, nhi: 0, net: amount,
+      taxNote: '公司行號開立發票，免扣繳', nhiNote: '公司行號，免扣補充保費', nhiCode: '' };
+  }
   if (cat === '9A' || cat === '9B') {
     nhiCode = '65';
     nhiThreshold = proThreshold;
