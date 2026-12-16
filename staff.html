@@ -53,6 +53,7 @@
   dl.kv { display:grid; grid-template-columns:96px 1fr; gap:4px 10px; margin:10px 0 0; font-size:14px; }
   dl.kv dt { color:var(--mute); } dl.kv dd { margin:0; white-space:pre-wrap; word-break:break-word; }
   .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .editbox { border-top:1px dashed var(--line); padding-top:8px; }
   .hint { color:var(--mute); font-size:13px; margin:6px 0 0; }
   .err { color:var(--warn); font-size:14px; margin-top:8px; white-space:pre-wrap; }
   .ok { color:var(--accent); font-size:14px; margin-top:8px; white-space:pre-wrap; }
@@ -354,8 +355,57 @@ function fillBody(box, c) {
       call('staffReview', [SESS, c.id, 'reject', r], replace, m => { b.disabled = false; err.textContent = m; });
     });
   }
+  if (c.canEdit) btn('修改案件', 'ghost', () => editCase(box, c, replace));
+  if (c.canReturn) btn('退回重填', 'danger', async b => {
+    const r = await ask({ title: '退回重填', msg: '這件已核准、還沒立帳。退回後會回到「待合作方填寫」，行銷可以修改內容，合作方要重新確認簽名。\n退回原因（會寄給建立案件的行銷同仁）：', input: true, required: true, ok: '退回', danger: true });
+    if (!r) return;
+    b.disabled = true;
+    call('staffReturn', [SESS, c.id, r], replace, m => { b.disabled = false; err.textContent = m; });
+  });
   if (has('accountant') && c.status === '已核准待立帳') btn('到「會計立帳」處理', 'ghost', () => showTab('acct'));
   if (has('cashier') && c.status === '已立帳待付款') btn('到「出納付款」處理', 'ghost', () => showTab('pay'));
+}
+
+// ---- 修改案件（主管核准前） ----
+function editCase(box, c, replace) {
+  const depts = (D.depts || []).slice();
+  if (c.dept && depts.indexOf(c.dept) < 0) depts.unshift(c.dept);
+  const cats = [['9B', '9B 稿費'], ['9A', '9A 執行業務'], ['50', '50 兼職薪資']];
+  if (c.category && !cats.some(x => x[0] === c.category)) cats.push([c.category, c.category === 'INV' ? '開立發票' : c.category]);
+  const catFixed = c.categoryLocked || !!c.submitted;
+  const note = c.status === '待主管審核'
+    ? '<div class="warnline">合作方已經送出。存檔後會退回給合作方，請對方重新確認金額並簽名（系統會寄信通知，你也可以再私訊提醒）。</div>'
+    : (c.submitted ? '<div class="warnline">存檔後系統會寄信請合作方重新確認簽名。</div>' : '');
+  box.innerHTML = '<div class="editbox">' + note +
+    '<label class="f">部門／品牌</label><select class="eDept">' + depts.map(d => '<option' + (d === c.dept ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select>' +
+    '<label class="f">專案名稱</label><input type="text" class="eProject">' +
+    '<div class="row2"><div><label class="f">合作期間起</label><input type="date" class="eStart"></div>' +
+    '<div><label class="f">合作期間迄</label><input type="date" class="eEnd"></div></div>' +
+    '<label class="f">專案內容</label><textarea class="eContent"></textarea>' +
+    '<div class="row2"><div><label class="f">報酬金額（含稅）</label><input type="tel" inputmode="numeric" class="eAmount"></div>' +
+    '<div><label class="f">所得類別' + (catFixed ? (c.categoryLocked ? '（會計已指定）' : '（合作方已選，不在這裡改）') : '（預設，合作方可以再自行修改）') + '</label>' +
+    '<select class="eCat"' + (catFixed ? ' disabled' : '') + '>' + cats.map(x => '<option value="' + x[0] + '"' + (x[0] === c.category ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select></div></div>' +
+    '<div class="acts"><button class="primary eSave">儲存修改</button><button class="ghost eCancel">取消</button></div><div class="err"></div></div>';
+  const q = k => box.querySelector('.' + k), err = box.querySelector('.err');
+  q('eProject').value = c.project; q('eStart').value = c.startIso || ''; q('eEnd').value = c.endIso || '';
+  q('eContent').value = c.content; q('eAmount').value = String(c.amount || '');
+  q('eCancel').onclick = () => fillBody(box, c);
+  q('eSave').onclick = async () => {
+    err.textContent = '';
+    const f = { dept: q('eDept').value, project: q('eProject').value.trim(), start: q('eStart').value, end: q('eEnd').value,
+      content: q('eContent').value.trim(), amount: q('eAmount').value.replace(/[,\s]/g, ''), category: q('eCat').value };
+    const bad = !f.project ? '請填專案名稱' : !f.start || !f.end ? '請填合作期間' : f.end < f.start ? '期間迄不能早於期間起' :
+      !f.content ? '請填專案內容' : !/^\d+$/.test(f.amount) || Number(f.amount) <= 0 ? '金額要是大於 0 的數字' : '';
+    if (bad) { err.textContent = bad; return; }
+    if (c.status === '待主管審核' && !await ask({ title: '儲存修改', msg: '合作方已經送出，存檔後會退回給合作方重新確認簽名，確定嗎？', ok: '確定修改' })) return;
+    const b = q('eSave'); b.disabled = true;
+    call('staffEditCase', [SESS, c.id, f], nc => {
+      replace(nc);
+      ask({ title: '已修改', msg: nc.status === '待合作方填寫' && c.submitted
+        ? '已存檔並寄信請合作方重新確認簽名。建議也用 LINE／IG 私訊提醒對方（可按「複製給合作方的訊息」）。'
+        : '已存檔。合作方打開連結就會看到新的內容。', noCancel: true, ok: '知道了' });
+    }, m => { b.disabled = false; err.textContent = m; });
+  };
 }
 
 // ---- 新增案件 ----

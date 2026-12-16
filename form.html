@@ -110,6 +110,12 @@
       <div class="paybox" id="donePay"></div>
       <p class="hint">匯款完成時會寄 Email 通知您。這個頁面可以截圖保存。</p>
     </div>
+    <div class="card hidden" id="wdCard">
+      <h2>發現填錯了？</h2>
+      <p class="hint" style="margin-top:0">我們還沒開始處理前，您可以撤回這張單據，修改後重新簽名送出。</p>
+      <button type="button" class="ghost" id="wdBtn">撤回並修改</button>
+      <div class="err" id="wdErr"></div>
+    </div>
     <div class="card hidden" id="lateInv">
       <h2>補上傳發票</h2>
       <p class="hint" style="margin-top:0">收到發票後，本公司才會進行核銷與匯款作業，預計匯款日從補上傳那天起算。</p>
@@ -279,7 +285,7 @@
     </div>
   </form>
 </div>
-<div id="modal" class="modal-bg hidden"><div class="modal"><div class="mt" id="modalT">艾可國際</div><div class="mb" id="modalB"></div><div class="ma"><button type="button" class="primary" id="modalOk" style="width:auto">知道了</button></div></div></div>
+<div id="modal" class="modal-bg hidden"><div class="modal"><div class="mt" id="modalT">艾可國際</div><div class="mb" id="modalB"></div><div class="ma"><button type="button" class="ghost hidden" id="modalNo" style="width:auto;margin-right:8px">取消</button><button type="button" class="primary" id="modalOk" style="width:auto">知道了</button></div></div></div>
 
 <script>
 /* google.script.run 相容層：改用 fetch 呼叫 Apps Script API（不帶 cookie，不受 Google 登入狀態影響） */
@@ -413,7 +419,17 @@ function notice(msg, title) {
   $('modal').classList.remove('hidden');
   $('modalOk').focus();
 }
-$('modalOk').addEventListener('click', () => $('modal').classList.add('hidden'));
+let modalCb = null;
+$('modalOk').addEventListener('click', () => { $('modal').classList.add('hidden'); const f = modalCb; modalCb = null; if (f) f(true); });
+$('modalNo').addEventListener('click', () => { $('modal').classList.add('hidden'); const f = modalCb; modalCb = null; if (f) f(false); });
+function confirmBox(msg, title, okText) {
+  return new Promise(resolve => {
+    notice(msg, title);
+    $('modalOk').textContent = okText || '確定';
+    $('modalNo').classList.remove('hidden');
+    modalCb = v => { $('modalOk').textContent = '知道了'; $('modalNo').classList.add('hidden'); resolve(v); };
+  });
+}
 
 function showFatal(msg) { $('loading').classList.add('hidden'); $('form').classList.add('hidden'); $('fatal').classList.remove('hidden'); $('fatalMsg').textContent = msg; }
 
@@ -642,7 +658,19 @@ function renderDone(s) {
   if (!paid) { const r = document.createElement('div'); r.className = 'hint'; r.textContent = PAY_RULE; box.appendChild(r); }
   $('lateInv').classList.toggle('hidden', !s.invoicePending);
   if (s.invoicePending && s.invoiceNo) $('lateNo').value = s.invoiceNo;
+  $('wdCard').classList.toggle('hidden', !s.canWithdraw);
 }
+$('wdBtn').addEventListener('click', async () => {
+  if (!await confirmBox('撤回後這張單據會回到填寫畫面，請修改後重新簽名送出。撤回後一定要再送出一次，我們才會處理付款喔。', '撤回並修改', '撤回')) return;
+  const b = $('wdBtn'); b.disabled = true; $('wdErr').textContent = '';
+  google.script.run.withSuccessHandler(() => { location.reload(); })
+    .withFailureHandler(e => {
+      b.disabled = false;
+      const msg = (e && e.message) || String(e);
+      if (msg.indexOf('NEED_VERIFY') >= 0) { location.reload(); return; }
+      $('wdErr').textContent = msg;
+    }).kolWithdraw(CASE_ID, TOKEN, SESS);
+});
 
 /* ---------- 檔案 ---------- */
 function readFile(file) {
