@@ -88,6 +88,7 @@
   <div id="gateView" class="card hidden">
     <div class="big">先確認是您本人</div>
     <p class="hint">我們會寄 6 位數驗證碼到 <b id="gateEmail"></b>。如果這不是您的信箱，請聯絡艾可國際窗口更正。</p>
+    <p class="hint">沒收到信？驗證信有時會被歸到<b>垃圾郵件匣</b>，請先找找看；1 分鐘後也可以再寄一次。</p>
     <button type="button" class="primary" id="sendCodeBtn" style="width:100%">寄送驗證碼</button>
     <div id="codeWrap" class="hidden" style="margin-top:12px">
       <input type="tel" id="codeInput" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數驗證碼" autocomplete="one-time-code">
@@ -362,7 +363,7 @@
     nhiNote = '單次給付未達 ' + n(nhiThreshold) + ' 元，免扣';
   }
 
-  // 健保署「扣取及繳納補充保險費實務手冊」免扣取範圍（KOL 勾選的身分 → 是否適用這筆所得）
+  // 健保署「扣取及繳納補充保險費實務手冊」免扣取範圍（合作方勾選的身分 → 是否適用這筆所得）
   function nhiExemptOk(r, c, amt, mw) {
     if (r === 'true' || r.indexOf('其他') === 0) return true;          // 由會計核對證明
     if (r.indexOf('第5類') >= 0 || r.indexOf('無健保投保資格') >= 0) return true;  // 六種所得都免扣

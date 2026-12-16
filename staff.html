@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<title>艾可國際｜KOL勞報單內部作業</title>
+<title>艾可國際｜勞報單內部作業</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --ink:#202124; --mute:#5f6368; --line:#dadce0; --bg:#f6f7f9; --accent:#4f6d8f; --warn:#b3261e; --soft:#eaf0f6; }
@@ -48,7 +48,7 @@
   .case .t1 { font-weight:700; }
   .case .t2 { color:var(--mute); font-size:13px; }
   .badge { font-size:12px; padding:2px 9px; border-radius:20px; white-space:nowrap; align-self:flex-start; }
-  .s-待KOL填寫 { background:#fef7e0; } .s-待主管審核 { background:#fce8e6; } .s-已核准待立帳 { background:#e8f0fe; }
+  .s-待合作方填寫 { background:#fef7e0; } .s-待主管審核 { background:#fce8e6; } .s-已核准待立帳 { background:#e8f0fe; }
   .s-已立帳待付款 { background:#e6f4ea; } .s-已付款 { background:#d2e3fc; } .s-已作廢 { background:#eee; color:#777; }
   dl.kv { display:grid; grid-template-columns:96px 1fr; gap:4px 10px; margin:10px 0 0; font-size:14px; }
   dl.kv dt { color:var(--mute); } dl.kv dd { margin:0; white-space:pre-wrap; word-break:break-word; }
@@ -71,7 +71,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div><div class="brand"><img alt="IKUK" src="data:image/png;base64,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"><div class="co" id="co">艾可國際股份有限公司</div></div><h1>KOL 勞報單內部作業</h1></div>
+    <div><div class="brand"><img alt="IKUK" src="data:image/png;base64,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"><div class="co" id="co">艾可國際股份有限公司</div></div><h1>勞報單內部作業</h1></div>
     <div class="me hidden" id="meBox"><span id="meEmail"></span><br><span id="meRoles"></span>　<button class="ghost" id="logoutBtn">登出</button></div>
   </header>
 
@@ -102,7 +102,7 @@
     </div>
 
     <div id="listView">
-      <input type="search" id="q" placeholder="搜尋 KOL、專案、案件編號">
+      <input type="search" id="q" placeholder="搜尋合作方、專案、案件編號">
       <div class="chips" id="chips"></div>
       <div id="list"></div>
     </div>
@@ -115,7 +115,7 @@
 
     <div id="payView" class="hidden">
       <div class="sumbar"><div class="hint" id="paySum"></div><button class="ghost" id="payCsv">下載付款清單（Excel）</button></div>
-      <p class="hint" style="margin-top:0">用網銀匯款後，填付款日按「已付款」，系統會寄付款通知給 KOL。</p>
+      <p class="hint" style="margin-top:0">用網銀匯款後，填付款日按「已付款」，系統會寄付款通知給合作方。</p>
       <div id="payList"></div>
     </div>
 
@@ -136,13 +136,13 @@
     </div>
 
     <div id="newView" class="card hidden">
-      <b>新增 KOL 案件</b>
+      <b>新增案件</b>
       <label class="f">部門／品牌</label><select id="nDept"></select>
-      <label class="f">KOL</label>
-      <select id="nKol"><option value="">（新的 KOL，下面輸入姓名與 Email）</option></select>
+      <label class="f">合作方（網紅、臨時人員等）</label>
+      <select id="nKol"><option value="">（新的合作方，下面輸入姓名與 Email）</option></select>
       <div class="row2">
-        <div><label class="f">KOL 姓名</label><input type="text" id="nName"></div>
-        <div><label class="f">KOL Email（驗證碼寄到這裡）</label><input type="email" id="nEmail"><div class="fe" id="e_nEmail"></div></div>
+        <div><label class="f">合作方姓名</label><input type="text" id="nName"></div>
+        <div><label class="f">合作方 Email（驗證碼寄到這裡）</label><input type="email" id="nEmail"><div class="fe" id="e_nEmail"></div></div>
       </div>
       <label class="f">專案名稱</label><input type="text" id="nProject">
       <div class="row2">
@@ -152,16 +152,16 @@
       <label class="f">專案內容</label><textarea id="nContent" placeholder="例如：IG 貼文 1 則＋限動 3 則"></textarea>
       <div class="row2">
         <div><label class="f">報酬金額（含稅）</label><input type="tel" id="nAmount" inputmode="numeric"><div class="fe" id="e_nAmount"></div></div>
-        <div><label class="f">所得類別（KOL 可改）</label>
+        <div><label class="f">所得類別（預設，合作方可以再自行修改）</label>
           <select id="nCat"><option value="9B">9B 稿費</option><option value="9A">9A 執行業務</option><option value="50">50 兼職薪資</option></select></div>
       </div>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="nSend"> 建立後直接寄邀請信給 KOL</label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="nSend"> 建立後直接寄邀請信給合作方</label>
       <button class="primary" id="createBtn" style="width:100%;margin-top:12px">建立案件</button>
       <div class="err" id="newErr"></div>
       <div id="newDone" class="hidden" style="margin-top:12px">
         <div class="ok" id="newOk"></div>
         <textarea id="newMsg" readonly style="margin-top:6px;min-height:96px"></textarea>
-        <button class="ghost" id="copyNew" style="margin-top:6px">複製訊息（貼到 LINE／IG 傳給 KOL）</button>
+        <button class="ghost" id="copyNew" style="margin-top:6px">複製訊息（貼到 LINE／IG 傳給合作方）</button>
       </div>
     </div>
   </div>
@@ -193,7 +193,7 @@
 const $ = id => document.getElementById(id);
 const fmt = n => 'NT$ ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const ROLE = { marketing: '行銷', approvers: '主管', accountant: '會計', cashier: '出納' };
-const STATUSES = ['待KOL填寫', '待主管審核', '已核准待立帳', '已立帳待付款', '已付款', '已作廢'];
+const STATUSES = ['待合作方填寫', '待主管審核', '已核准待立帳', '已立帳待付款', '已付款', '已作廢'];
 let SESS = localStorage.getItem('kolStaffSess') || '';
 let D = null, filter = 'active', openId = '';
 
@@ -241,7 +241,7 @@ function copy(text, btn) {
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, manual);
   else manual();
 }
-function kolMsg(c, link) { return c.kolName + ' 您好，這是' + D.company + '「' + c.project + '」的勞務報酬單／請款單，請用手機開啟，收 Email 驗證碼後確認金額並簽名（公司或工作室開發票也用同一個連結）：' + link; }
+function kolMsg(c, link) { return c.kolName + ' 您好，這是' + D.company + '「' + c.project + '」的勞務報酬單／請款單，請用手機開啟，收 Email 驗證碼後確認金額並簽名（公司或工作室開發票也用同一個連結）。驗證信有時會被歸到垃圾郵件，沒收到請檢查垃圾郵件匣：' + link; }
 
 // ---- 登入 ----
 $('sendBtn').onclick = () => {
@@ -276,7 +276,7 @@ function load() {
     if (curTab === 'pay' && has('cashier')) loadPay();
     if (filter === 'active' && has('approvers') && !has('marketing')) filter = '待主管審核';
     $('nDept').innerHTML = r.depts.map(d => '<option>' + esc(d) + '</option>').join('');
-    $('nKol').innerHTML = '<option value="">（新的 KOL，下面輸入姓名與 Email）</option>' +
+    $('nKol').innerHTML = '<option value="">（新的合作方，下面輸入姓名與 Email）</option>' +
       r.roster.map(k => '<option value="' + esc(k.code) + '">' + esc(k.code + ' ' + k.name) + '</option>').join('');
     show('mainView'); renderList();
   }, m => { show('loginView'); $('loginErr').textContent = m; });
@@ -314,11 +314,11 @@ function caseCard(c) {
   return el;
 }
 function fillBody(box, c) {
-  const kv = [['期間', c.period], ['內容', c.content], ['KOL Email', c.kolEmail], ['所得類別', c.category],
+  const kv = [['期間', c.period], ['內容', c.content], ['合作方 Email', c.kolEmail], ['所得類別', c.category],
     ['建立', c.created + '　' + c.creator]];
-  if (c.submitted) kv.push(['KOL 送出', c.submitted], ['代扣稅', fmt(c.tax)], ['補充保費', fmt(c.nhi) + (c.exempt ? '（申報免扣：' + c.exempt + '）' : '')], ['實領', fmt(c.net)]);
+  if (c.submitted) kv.push(['合作方送出', c.submitted], ['代扣稅', fmt(c.tax)], ['補充保費', fmt(c.nhi) + (c.exempt ? '（申報免扣：' + c.exempt + '）' : '')], ['實領', fmt(c.net)]);
   if (c.reviewNote || c.reviewer) kv.push(['審核', (c.reviewer || '') + (c.reviewNote ? '　' + c.reviewNote : '')]);
-  if (c.payMode === '發票') kv.push(['發票', (c.invoiceNo || '（未提供號碼）') + (c.invoiceStatus === '待補' ? '　⚠ 待 KOL 補上傳，收到前不能立帳' : '　已收')]);
+  if (c.payMode === '發票') kv.push(['發票', (c.invoiceNo || '（未提供號碼）') + (c.invoiceStatus === '待補' ? '　⚠ 待合作方補上傳，收到前不能立帳' : '　已收')]);
   if (c.payDate && !c.paid) kv.push(['預計匯款日', c.payDate]);
   if (c.paid) kv.push(['付款日', c.paid]);
   box.innerHTML = '<dl class="kv">' + kv.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl><div class="acts"></div><div class="err"></div>';
@@ -327,14 +327,14 @@ function fillBody(box, c) {
   const replace = nc => { const i = D.cases.findIndex(x => x.id === nc.id); if (i >= 0) D.cases[i] = nc; renderList(); };
 
   if (c.link) {
-    btn('複製給 KOL 的訊息', 'ghost', b => copy(kolMsg(c, c.link), b));
+    btn('複製給合作方的訊息', 'ghost', b => copy(kolMsg(c, c.link), b));
     btn('重寄邀請信', 'ghost', async b => {
       if (!await ask({ title: '重寄邀請信', msg: '寄邀請信到 ' + c.kolEmail + '？', ok: '寄出' })) return;
       b.disabled = true;
       call('staffResendInvite', [SESS, c.id], () => { b.disabled = false; b.textContent = '已寄出 ✓'; }, m => { b.disabled = false; err.textContent = m; });
     });
-    btn('修改 KOL Email', 'ghost', async b => {
-      const v = await ask({ title: '修改 KOL Email', msg: '驗證碼會寄到這個信箱：', input: true, type: 'email', value: c.kolEmail,
+    btn('修改合作方 Email', 'ghost', async b => {
+      const v = await ask({ title: '修改合作方 Email', msg: '驗證碼會寄到這個信箱：', input: true, type: 'email', value: c.kolEmail,
         check: x => !x ? '請填 Email' : !EMAIL_RE.test(x) ? 'Email 格式不正確' : '' });
       if (!v) return;
       b.disabled = true;
@@ -413,7 +413,7 @@ function loadAcct() {
   $('acctList').innerHTML = '<div class="center">載入中…</div>';
   call('staffAcctList', [SESS], list => {
     const ready = list.filter(x => !x.waitInvoice);
-    $('acctSum').textContent = '待立帳 ' + ready.length + ' 件' + (list.length > ready.length ? '，另有 ' + (list.length - ready.length) + ' 件等 KOL 補發票' : '');
+    $('acctSum').textContent = '待立帳 ' + ready.length + ' 件' + (list.length > ready.length ? '，另有 ' + (list.length - ready.length) + ' 件等合作方補發票' : '');
     $('acctList').innerHTML = list.length ? '' : '<div class="card empty">目前沒有待立帳的案件</div>';
     list.forEach(x => $('acctList').appendChild(acctCard(x)));
   }, m => { $('acctList').innerHTML = '<div class="card err">' + esc(m) + '</div>'; });
@@ -429,7 +429,7 @@ function acctCard(x) {
     x.lines.map(l => '<tr><td>' + esc(l.side) + '</td><td>' + esc(l.acct) + '</td><td class="n">' + fmt(l.amount).replace('NT$ ', '') + '</td></tr>').join('') + '</table>' +
     (x.warn ? '<div class="warnline">' + esc(x.warn) + '</div>' : '') + '<div class="rowact"></div><div class="err"></div>';
   const act = el.querySelector('.rowact'), err = el.querySelector('.err');
-  if (x.waitInvoice) { act.innerHTML = '<span class="badge inv">待補發票</span><span class="hint">KOL 補上傳發票後才能立帳</span>'; return el; }
+  if (x.waitInvoice) { act.innerHTML = '<span class="badge inv">待補發票</span><span class="hint">合作方補上傳發票後才能立帳</span>'; return el; }
   if (x.selfReviewed) { act.innerHTML = '<span class="hint">你是這件的審核人，立帳要由其他會計同仁做。</span>'; return el; }
   const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '輔翼傳票號碼';
   const b = document.createElement('button'); b.className = 'primary'; b.textContent = '立帳';
@@ -473,10 +473,10 @@ function payCard(x) {
   act.appendChild(inp); act.appendChild(b);
   b.onclick = async () => {
     if (!inp.value) { err.textContent = '請選付款日'; return; }
-    if (!await ask({ title: '確認已付款', msg: x.kolName + '　' + fmt(x.net) + '\n付款日：' + inp.value + '\n系統會寄付款通知給 KOL。', ok: '確認' })) return;
+    if (!await ask({ title: '確認已付款', msg: x.kolName + '　' + fmt(x.net) + '\n付款日：' + inp.value + '\n系統會寄付款通知給合作方。', ok: '確認' })) return;
     b.disabled = true; err.textContent = '';
     call('staffPay', [SESS, x.id, inp.value], () => {
-      el.innerHTML = '<div class="ok">✓ ' + esc(x.id) + ' ' + esc(x.kolName) + ' 已付款（' + esc(inp.value) + '），已通知 KOL。</div>';
+      el.innerHTML = '<div class="ok">✓ ' + esc(x.id) + ' ' + esc(x.kolName) + ' 已付款（' + esc(inp.value) + '），已通知合作方。</div>';
       const c = D.cases.find(k => k.id === x.id); if (c) { c.status = '已付款'; c.paid = inp.value.replace(/-/g, '/'); }
     }, m => { b.disabled = false; err.textContent = m; });
   };
@@ -489,7 +489,7 @@ $('nKol').onchange = () => {
 };
 /* 建案欄位即時檢查 */
 const NRULES = {
-  nEmail: v => !v ? '請填 KOL Email' : !EMAIL_RE.test(v) ? 'Email 格式不正確' : '',
+  nEmail: v => !v ? '請填合作方 Email' : !EMAIL_RE.test(v) ? 'Email 格式不正確' : '',
   nAmount: v => { const n = v.replace(/[,\s]/g, ''); return !n ? '請填金額' : !/^\d+$/.test(n) ? '金額只能是數字' : Number(n) <= 0 ? '金額要大於 0' : ''; },
   nEnd: v => (v && $('nStart').value && v < $('nStart').value) ? '迄日早於起日' : '',
 };
@@ -510,7 +510,7 @@ $('createBtn').onclick = () => {
   call('staffCreateCase', [SESS, f], c => {
     b.disabled = false;
     D.cases.unshift(c);
-    $('newOk').textContent = '已建立 ' + c.id + (f.sendEmail ? '，邀請信已寄給 ' + c.kolEmail : '') + '。也可以複製下面的訊息傳給 KOL：';
+    $('newOk').textContent = '已建立 ' + c.id + (f.sendEmail ? '，邀請信已寄給 ' + c.kolEmail : '') + '。也可以複製下面的訊息傳給合作方（私訊時請提醒對方：驗證信常被歸到垃圾郵件，沒收到要檢查垃圾郵件匣）：';
     $('newMsg').value = c.link ? kolMsg(c, c.link) : '（「設定」分頁還沒填網頁網址，無法產生連結）';
     $('newDone').classList.remove('hidden');
     ['nName', 'nEmail', 'nProject', 'nContent', 'nAmount', 'nStart', 'nEnd'].forEach(k => $(k).value = '');
