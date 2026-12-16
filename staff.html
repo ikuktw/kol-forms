@@ -6,12 +6,26 @@
 <title>艾可國際｜KOL勞報單內部作業</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root { --ink:#202124; --mute:#5f6368; --line:#dadce0; --bg:#f6f7f9; --accent:#1a5f4a; --warn:#b3261e; --soft:#e8f3ef; }
+  :root { --ink:#202124; --mute:#5f6368; --line:#dadce0; --bg:#f6f7f9; --accent:#4f6d8f; --warn:#b3261e; --soft:#eaf0f6; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
   .wrap { max-width:760px; margin:0 auto; padding:16px 14px 60px; }
   header { padding:8px 2px 10px; display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; }
   header .co { font-size:13px; color:var(--mute); }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand img { height:28px; width:auto; display:block; }
+  input[type=radio], input[type=checkbox] { accent-color:var(--accent); }
+  .badge.inv { background:#fff4e5; color:#8a5300; margin-left:4px; }
+  .tabs { flex-wrap:wrap; }
+  table.vt { width:100%; border-collapse:collapse; font-size:14px; margin:8px 0; }
+  table.vt td, table.vt th { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; }
+  table.vt td.n, table.vt th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .warnline { color:#8a5300; font-size:13px; margin-top:4px; }
+  .rowact { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .rowact input { flex:1; min-width:140px; }
+  .sumbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; letter-spacing:.02em; }
+  .rep { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end; margin-top:10px; }
   header h1 { margin:2px 0 0; font-size:21px; }
   header .me { font-size:13px; color:var(--mute); text-align:right; }
   .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
@@ -57,7 +71,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div><div class="co" id="co">艾可國際股份有限公司</div><h1>KOL 勞報單內部作業</h1></div>
+    <div><div class="brand"><img alt="IKUK" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAAArCAYAAAD41p9mAAABCmlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGBckZOcW8wkwMCQm1dSFOTupBARGaXAfoeBkUGSgZlBk8EyMbm4wDEgwIcBJ/h2DagaCC7rgszCrQ4r4ExJLU4G0h+AOD65oKiEgYERZBdPeUkBiB0BZIsUAR0FZOeA2OkQdgOInQRhTwGrCQlyBrJ5gGyHdCR2EhIbahcIsCYbJWciOyS5tKgMypQC4tOMJ5mTWSdxZHN/E7AXDZQ2UfyoOcFIwnqSG2tgeezb7IIq1s6Ns2rWZO6vvXz4pcH//yWpFSUgzc7OBgygMEQPG4RY/iIGBouvDAzMExBiSTMZGLa3MjBI3EKIqSxgYOBvYWDYdh4A8P1N247YzPkAAA2nSURBVHja7Zt/jCTXUcc/Vd2zs+s9J2A7iUQwRijIgEAgTgghUIwVkB3xQwc4/AgWKJyMLOdyzu75zr7skfuRO3wK3lk7Pm8uGMsJEuKHCREIJZBghxAFwo/wI3ZiAzG52IBtlARxv/ZmpruKP171TO/szOzs3t4RobT0NDM93a/rfd/3VdWrqhYu+tB1ztvA5+pD4tNHnhg4Xz98+OnVMthY+Xzk/1t75HylHT4ClPp5sR747iBrJnWz5Ph/AfRwMHzMf/3zOnYyvH5/b0XoGFA3OjGXDGgFUXDZAnWS1b7bkOWcDVxvNRnqgA2qEqsBWuvPiwA7i+HZGNlsfbDF+xMrDMdEHHx8X8OBFgVpgmQbWPJl3JuNWZoW1xXxmcVz8uFAA4iM1zFCGqQXqydRmiBTEwhu6/xX1vrUEeMrgAsB9oYYnYFMc2DxxPqzDWRuHJ6/kyOLi5SSx1KWocCoFxza89YQTjnYWqaUbDTQtUH5EEaLQ+YluXf4lfldCQwyDrWWMZrjIZZ1gBYn84LDe+YAOLi4RCn5GlYrJUfmdwFt8G6MbULVsdBapi2zE7DByHDQWdoySykNbJyxUWP/0iPcO/8WFhaXaEsjCT90wLV+XGN8VnNEDETJrUjU1ynHuyA5XW1KlxkfuwhlPcOYdP6+pUcAOI/2VdrAdfvufy/Tdp4jcztjdU2oOkqmKKRRnbly9KRb18Uv7G2doAM4+ZWGTI8wRBeAMyYme5dOero+q02MvSKumXbhAugZQHCdQriqh7JYnXRnXfVccj8aobOFUnIKGgDbgKtjQXwROB/LrQnMuOgo3XR6gJoCeNiMK2syTAFfAlDxsG2b83OuAP4UeAb4FPBPwGfi8/PAg4bg5Dj5rCF/Bvo86LOgz4D+c7QXQB8DFUNxb4h7IzNyHL3K0Sdc9CkXfd5FPwn6SlwrY3irif6HiX7ehFOG/pvBs8CLjr7TyOhKk/2tE6E6AFdxUVx03kVPuegXXPTH4py7cIsLXwaeBv4lPj8b7T+B1w616GK/iNjTwJMxcfu2yr3LgW8FvmbE/9+YFk9FDL0msUWbNbXqManb0nfFhAwoHb0O+DDYN+MqiH0ReCOuz8YAS2C2xp5q0EX4MNOOUgqSez5sC9OouXuNGhOrPl85YlwzNZDD0nMX8Gu1a94H3C1uKE5GZ6RBnARoD+a+OpZSGQO+Gshd6A4xweC0gVNx7bU1lyAUHQXwHcCfAF8X9z4D3AQ8h1iW/AklPdM8Bv3l6Ofq8YbapP+4dQ3N/wAvAV8fK1hj3FIjy68Cd9fOHwIOJ7XgNHyFY/N3jDSuk6iOs8B3A68CvgG4DvgpRu9+K8HOANuBHxp4joc0PwD8RQ3kvwS+H3gOmBK3Utxck+Ba6+Me4HWst/vemNP/UKzaP6w9R2qyvgfYH/8JsBt4R9golA5TvgLerpF/czvD7wSmgS7w92GwZAMDqX93YAdiv4trHgz4I+AWxAogF7dCQ+Cyf7unZu3kRw2hq9ioPfx6RyPGY6FiHLFqpf4BsCO+l8DPAe8HTNzIKGl4m8Pzt4OP9qUnYfRsLO+/Aj46Eaard3P1JbgC3BqCNhATxB5F7CcR6wql5t4uctp+3/xu1E1lteAVoxSxrQpY2ICcFZuvDjl3xO8zwE3i9v7MS8u9zZRfoGnnODZ3R/KfvRipOiZhtMRMCtBZd67WxhgCZFPge4Abe26S2HHgbSGcZl5Y087J0fl5R4SM0orkY1/KoESyF0luqRnL5XAAHHgR+GFxeyqjbOTetoavxCYlAPbu/3lQyWuov7zGnF1JN5oIpWRe2JS35ej8mz0tvybqhao3ytg51tm2ef2cJnicrJV8lZf1FPCjwHOKN3Jvd++dvwP8XNLJXk4UnMq3CEjWLj+TAVC6iOXhbdwK/F5yCt0zL3zGznNkfpcngyI9ryxRzqSaK6vAGBZscp2AvDZJWPwCrtOhKncAZxDLhaLb8JUNg3xpGC1WH3BZMyx5uFE7xO1jSolQkFGSe5sj83eARZyg2pJLNLIxwOmYOHZ9AnSA1UPjHBVRphMR+BkgEwrNvCymfCXJuUGQtwhoG82P3vAtB54HXg98VikbOe3ulAXADBgStxEZFZ3Aem9Kq0gt7OrAImJ3V55I5qU3/TRH527fFMiXUEdbnXI58I/gPw78u2ANpds9PrcLfCVaOVQjiUeAUHQdtRDM901nUup3toC94SPnGd1iylcC5JVNgXw5jGGDFJP4QeB0Arnopq1qu+bg2/CgPrYm9r6WijZcdbgOcNuGQhsRz+ru/eFhxN67Wzb97EUx+XIBXcUJzoTi7QLcu2fPao1Y9wIq5q7yDGx8tqWuNHyYArH1MisV0C8MTtfR+bm1CYCLzDldRBdjm4BeCRSONowp9i0+GMmFbLVT5RXAVkss9FktGxroqNTSWK/jmthEhVi57G8tR3wpu2iULpH3rOBaANcDT4C+GqTrCCYZC0snItWUDYQytnIfsuHjOLDQnxKhkCYLrWWQmZQe26SceokA7rt3rl1ctwOfAL0eyIw8a+uMLiy9O4SvgV13xfopoz7nxapWsV/GZ89tBMN1cPeabIrrYVwPpYyOekkmHW2y0HoYZFtKLnxFAL1212Whm69NYLPdkbKkkXWkqW9vLYPOpPC1NOqB+3Ei+kCsG60DKYO20cbqjSHHQeChSB54SUM6OsNC6+Smmb0FQNvaJr0m0fI0fLsqdls/AhSl5H5BZ2X//Q9zYOlhkFnwxlCQXXoEDwNrJRgurKRFXpIN5Oqqe2otHzy3xvlO8nYQ+2XEfgeQrWD2FjHaRxkcGXLuCuCPgZ93Mi+k6V1m6cgMB1oPBbsb44xPE/hcxLq/HXiHApmbH90zFysix3plCjoYW59kMJUuewPwODDrovSYvbQcqy+fGMKLBtqkah6trzWtX1YihpqhK4a6oW7CbwJvwQUjw2jS0RkOtN6dmE3e06MudYDsupi0T5Nyly+BI1XAXRocWDqBk1fxkGtjmB3gCz0b4gOboP7vaoaqoMuNwMeAaxLY2VRXmhxsnQSZ7qu6y6ujZTC4U9elGfBJ4M5a/OEB0KNJw2YYU3Rkhv2tZZBmrUaET9UecnNNC8tqJuYgTQppqKMWq+eGkOFUTIxMOJDdwMfj9/aQ/TUu2jWmtCMziRAyXSsC0ksNtAwBeZUv7fE5Dfog6JtABVcBfRvocg9saVDQZG9rma403RABfQr4h+j4u4BfiO9T6QEiTgbSYG9rWQtpZkamwG2k5LEAH4rMUDZ06D0vpreN+hwpE/7Xce6bAvjthnhXZqb2Lb2HhaVHQF4WgI+u0rrUZZUSA6uYXSnq9wG3pE0MALenaJliKKVklJKJkbn3l+a7asp+GeSGWN5uKCW57G09IKVMWUmjcPQG+hnrlRT7ri+7dR2QKh59I/DhuOFVwEdd9HWlZJ2CZt6RWfYvneTtPY+kMRTWjQJtNf2VOnBVdaXXQDViyIqdVeycYpogXNU+gNjNiF1wMXexN7jY4y7MDvEKqsn589S9XgH6kbQauMoFL0W8JHNHvhb0TYh9ALHKNTgG/GsvStf3iKq+O71MUl9Xd2qT9Hrg9+P3NuAjwC0uaiUZXZlhRV/GwtLDtZpF3RTQ1XWzwG+QMsBVyG2w/qmseRcfBB4NP3qYbnw8GHO6xp6P0y8lGJTvjRGkqph5NPTuB130t1z0CdAngUdI1VVOyvsdG2Iz6sfPAr8ewa+q77ptcVJS9tEa4R4DbnNJK7CQJh2Z4WArdrwDRnLSoFIF5gzwSyFI1G9oNmJSGsEEZ1jVXzzfhL8Bvi+W57WkjPsnwug9NwDMi6SShN+OSYFUAHPzED9TAvDbxjPIOsD1uF4furoNNJP9QBCzwKkAdpLqSubj9pPAK2LCE8skT3OzphBysmPbgF9cD4dNI4ZgUXRo0wODtlV5qTA8grlghWINUuHMa2N5a8RHPkMqsBlUOS+RakXeHPcN2gQF/g746QpkxWh4l4Z30VWJXqsMal3eJlUyWkzETcStqF2zN3aOVT9HgAd7cLoMhXUSRp8HfiKWog3JTLwgbrT2vJW9i4srpWc3ufDyYEA9F1elskTcPKvqNjzraHo34hTwvcC3xDO3EcWDEuYuQZOhUhlElkmZ9W8jJX7/i1Q79+lVsVrv0rQVjt21h7tayx67usdiosqB0IHE7ydXywlODmIeDP4Q9eLPdUK4+ai9UeYFeUqhl+Gwj9wPCsY99x0H7zpiT/uIh0oFlRuZd/3YXXu4Z/EBDLHwl/+bVD+yJrj/zvndLNyX6q9TUWXvGX8bbajtFpyGd6JcS2l42yPc+qUwrmNcpoLMu9y7Zw/3LL6LUrr0CmzSqlkdfPcCXeVcrcvogoavhHpaEw/ofbr0o2pR6CIZKiOSdx7FgH5k/k6v6iCOz+3k0OL9mOQShZIyYJA8o3TK0xyb2wmSr3t9xYGMksPzu0lqOO2sm7ZCJp2JkoyKo3TAznJ8bicHW8ML0fucdvIqazSQFhr+EMmTA84UW3tUG/OyVqytY15ZqIZQFaiEXVrv+jX3lX0HohejmFTesl/mFW8TjH11hBK8sybtJSO9uUleFtpowtnrXwZfoRjTWe9lnAmvH3offbA28hLUJC8LDX3m5Xvj66vHV4/Lf/wvp0TrYbK2sAAAAAAASUVORK5CYII="><div class="co" id="co">艾可國際股份有限公司</div></div><h1>KOL 勞報單內部作業</h1></div>
     <div class="me hidden" id="meBox"><span id="meEmail"></span><br><span id="meRoles"></span>　<button class="ghost" id="logoutBtn">登出</button></div>
   </header>
 
@@ -81,6 +95,9 @@
     <div class="tabs">
       <button id="tabList" class="on">案件</button>
       <button id="tabNew" class="hidden">＋ 新增案件</button>
+      <button id="tabAcct" class="hidden">會計立帳</button>
+      <button id="tabPay" class="hidden">出納付款</button>
+      <button id="tabRep" class="hidden">報表下載</button>
       <button id="tabRefresh" class="ghost" style="margin-left:auto">重新整理</button>
     </div>
 
@@ -88,6 +105,34 @@
       <input type="search" id="q" placeholder="搜尋 KOL、專案、案件編號">
       <div class="chips" id="chips"></div>
       <div id="list"></div>
+    </div>
+
+    <div id="acctView" class="hidden">
+      <div class="sumbar"><div class="hint" id="acctSum"></div><button class="ghost" id="acctCsv">下載傳票清單（Excel）</button></div>
+      <p class="hint" style="margin-top:0">照下面的分錄在輔翼 key 傳票，key 完把傳票號碼填進去按「立帳」，出納就會收到待付款通知。</p>
+      <div id="acctList"></div>
+    </div>
+
+    <div id="payView" class="hidden">
+      <div class="sumbar"><div class="hint" id="paySum"></div><button class="ghost" id="payCsv">下載付款清單（Excel）</button></div>
+      <p class="hint" style="margin-top:0">用網銀匯款後，填付款日按「已付款」，系統會寄付款通知給 KOL。</p>
+      <div id="payList"></div>
+    </div>
+
+    <div id="repView" class="card hidden">
+      <b>報表下載</b>
+      <p class="hint">下載的是 Excel 可以直接開的 CSV 檔。</p>
+      <div id="repMonth">
+        <label class="f">月扣繳／補充保費彙總（依付款日）</label>
+        <div class="rep"><input type="month" id="repM"><button class="primary" id="repMBtn">下載</button></div>
+        <p class="hint">次月 10 日前繳扣繳稅款，次月底前繳補充保費。</p>
+      </div>
+      <div id="repYear">
+        <label class="f">年度各類所得清單（給會計師申報扣繳憑單）</label>
+        <div class="rep"><input type="tel" id="repY" inputmode="numeric" maxlength="4"><button class="primary" id="repYBtn">下載</button></div>
+        <p class="hint">⚠ 內含完整身分證號與地址，交給會計師後請刪除檔案。</p>
+      </div>
+      <div class="err" id="repErr"></div>
     </div>
 
     <div id="newView" class="card hidden">
@@ -156,7 +201,7 @@ function call(fn, args, ok, fail) {
   const runner = google.script.run.withSuccessHandler(ok).withFailureHandler(e => {
     const m = (e && e.message) || String(e);
     if (m.indexOf('NEED_LOGIN') >= 0) { logout(); return; }
-    (fail || alert)(m);
+    (fail || (x => ask({ title: '發生錯誤', msg: x, noCancel: true, ok: '知道了' })))(m);
   });
   runner[fn].apply(runner, args);
 }
@@ -222,6 +267,13 @@ function load() {
     $('meRoles').textContent = r.roles.map(x => ROLE[x]).join('、');
     $('meBox').classList.remove('hidden');
     $('tabNew').classList.toggle('hidden', !has('marketing'));
+    $('tabAcct').classList.toggle('hidden', !has('accountant'));
+    $('tabPay').classList.toggle('hidden', !has('cashier'));
+    $('tabRep').classList.toggle('hidden', !has('accountant') && !has('cashier'));
+    $('repMonth').classList.toggle('hidden', !has('accountant'));
+    $('repYear').classList.toggle('hidden', !has('accountant'));
+    if (curTab === 'acct' && has('accountant')) loadAcct();
+    if (curTab === 'pay' && has('cashier')) loadPay();
     if (filter === 'active' && has('approvers') && !has('marketing')) filter = '待主管審核';
     $('nDept').innerHTML = r.depts.map(d => '<option>' + esc(d) + '</option>').join('');
     $('nKol').innerHTML = '<option value="">（新的 KOL，下面輸入姓名與 Email）</option>' +
@@ -255,7 +307,8 @@ function caseCard(c) {
   const money = c.net ? '　實領 ' + fmt(c.net) : '';
   el.innerHTML = '<div class="top"><div><div class="t1">' + esc(c.kolName) + '｜' + esc(c.project) + '</div>' +
     '<div class="t2">' + esc(c.id) + '　' + esc(c.dept) + '　報酬 ' + fmt(c.amount) + money + '</div></div>' +
-    '<span class="badge s-' + esc(c.status) + '">' + esc(c.status) + '</span></div><div class="body"></div>';
+    '<span><span class="badge s-' + esc(c.status) + '">' + esc(c.status) + '</span>' +
+    (c.invoiceStatus === '待補' && c.status !== '已作廢' ? '<span class="badge inv">待補發票</span>' : '') + '</span></div><div class="body"></div>';
   el.querySelector('.top').onclick = () => { openId = openId === c.id ? '' : c.id; renderList(); };
   if (openId === c.id) fillBody(el.querySelector('.body'), c);
   return el;
@@ -265,6 +318,8 @@ function fillBody(box, c) {
     ['建立', c.created + '　' + c.creator]];
   if (c.submitted) kv.push(['KOL 送出', c.submitted], ['代扣稅', fmt(c.tax)], ['補充保費', fmt(c.nhi) + (c.exempt ? '（申報免扣：' + c.exempt + '）' : '')], ['實領', fmt(c.net)]);
   if (c.reviewNote || c.reviewer) kv.push(['審核', (c.reviewer || '') + (c.reviewNote ? '　' + c.reviewNote : '')]);
+  if (c.payMode === '發票') kv.push(['發票', (c.invoiceNo || '（未提供號碼）') + (c.invoiceStatus === '待補' ? '　⚠ 待 KOL 補上傳，收到前不能立帳' : '　已收')]);
+  if (c.payDate && !c.paid) kv.push(['預計匯款日', c.payDate]);
   if (c.paid) kv.push(['付款日', c.paid]);
   box.innerHTML = '<dl class="kv">' + kv.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl><div class="acts"></div><div class="err"></div>';
   const acts = box.querySelector('.acts'), err = box.querySelector('.err');
@@ -299,17 +354,134 @@ function fillBody(box, c) {
       call('staffReview', [SESS, c.id, 'reject', r], replace, m => { b.disabled = false; err.textContent = m; });
     });
   }
-  if (!acts.children.length && (has('accountant') || has('cashier'))) {
-    const p = document.createElement('p'); p.className = 'hint';
-    p.innerHTML = '立帳、付款與報表請在 <a href="' + esc(D.sheetUrl) + '" target="_blank">試算表</a> 的「KOL勞報單」選單操作。';
-    acts.appendChild(p);
-  }
+  if (has('accountant') && c.status === '已核准待立帳') btn('到「會計立帳」處理', 'ghost', () => showTab('acct'));
+  if (has('cashier') && c.status === '已立帳待付款') btn('到「出納付款」處理', 'ghost', () => showTab('pay'));
 }
 
 // ---- 新增案件 ----
-$('tabList').onclick = () => { $('tabList').classList.add('on'); $('tabNew').classList.remove('on'); $('listView').classList.remove('hidden'); $('newView').classList.add('hidden'); };
-$('tabNew').onclick = () => { $('tabNew').classList.add('on'); $('tabList').classList.remove('on'); $('newView').classList.remove('hidden'); $('listView').classList.add('hidden'); };
+const TABS = { list: 'listView', new: 'newView', acct: 'acctView', pay: 'payView', rep: 'repView' };
+let curTab = 'list';
+function showTab(t) {
+  curTab = t;
+  Object.keys(TABS).forEach(k => {
+    $('tab' + k[0].toUpperCase() + k.slice(1)).classList.toggle('on', k === t);
+    $(TABS[k]).classList.toggle('hidden', k !== t);
+  });
+  if (t === 'acct') loadAcct();
+  if (t === 'pay') loadPay();
+}
+$('tabList').onclick = () => showTab('list');
+$('tabNew').onclick = () => showTab('new');
+$('tabAcct').onclick = () => showTab('acct');
+$('tabPay').onclick = () => showTab('pay');
+$('tabRep').onclick = () => showTab('rep');
 $('tabRefresh').onclick = () => load();
+
+/* ---------- CSV 下載（Excel 可直接開） ---------- */
+function downloadCsv(name, rows) {
+  const cell = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) || /^0\d/.test(v) || /^\d{11,}$/.test(v) ? '"' + (/^\d+$/.test(v) ? '=""' + v + '""' : v.replace(/"/g, '""')) + '"' : v; };
+  const csv = '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = name + '.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function report(kind, period, btn, errBox) {
+  btn.disabled = true; if (errBox) errBox.textContent = '';
+  call('staffReport', [SESS, kind, period], r => {
+    btn.disabled = false;
+    if (r.rows.length <= 1) { ask({ title: '沒有資料', msg: '這個期間沒有符合的資料。', noCancel: true, ok: '知道了' }); return; }
+    downloadCsv(r.name, r.rows);
+  }, m => { btn.disabled = false; if (errBox) errBox.textContent = m; else ask({ title: '發生錯誤', msg: m, noCancel: true, ok: '知道了' }); });
+}
+(function () {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  $('repM').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const n = new Date(); $('repY').value = n.getMonth() === 11 ? n.getFullYear() : n.getFullYear() - 1;
+})();
+$('repMBtn').onclick = () => report('month', $('repM').value, $('repMBtn'), $('repErr'));
+$('repYBtn').onclick = async () => {
+  if (!await ask({ title: '下載年度清單', msg: '這份清單含完整身分證號與戶籍地址。交給會計師後請刪除檔案，不要轉寄或放在共用資料夾。', ok: '我知道了，下載' })) return;
+  report('year', $('repY').value.trim(), $('repYBtn'), $('repErr'));
+};
+$('acctCsv').onclick = () => report('voucher', '', $('acctCsv'));
+$('payCsv').onclick = () => report('pay', '', $('payCsv'));
+
+/* ---------- 會計立帳 ---------- */
+function loadAcct() {
+  $('acctList').innerHTML = '<div class="center">載入中…</div>';
+  call('staffAcctList', [SESS], list => {
+    const ready = list.filter(x => !x.waitInvoice);
+    $('acctSum').textContent = '待立帳 ' + ready.length + ' 件' + (list.length > ready.length ? '，另有 ' + (list.length - ready.length) + ' 件等 KOL 補發票' : '');
+    $('acctList').innerHTML = list.length ? '' : '<div class="card empty">目前沒有待立帳的案件</div>';
+    list.forEach(x => $('acctList').appendChild(acctCard(x)));
+  }, m => { $('acctList').innerHTML = '<div class="card err">' + esc(m) + '</div>'; });
+}
+function acctCard(x) {
+  const el = document.createElement('div'); el.className = 'card';
+  el.innerHTML = '<div class="top" style="display:flex;justify-content:space-between;gap:10px"><div><div class="t1"><b>' + esc(x.kolName) + '｜' + esc(x.project) + '</b></div>' +
+    '<div class="t2 hint" style="margin:0">' + esc(x.id) + '　' + esc(x.dept) + '　核准：' + esc(x.reviewer) + ' ' + esc(x.reviewedAt) +
+    (x.payDate ? '　預計匯款 ' + esc(x.payDate) : '') + '</div></div>' +
+    (x.pdf ? '<a class="hint" href="' + esc(x.pdf) + '" target="_blank" rel="noopener">單據 PDF</a>' : '') + '</div>' +
+    '<div class="hint" style="margin-top:6px">摘要：' + esc(x.memo) + '</div>' +
+    '<table class="vt"><tr><th>借/貸</th><th>科目</th><th class="n">金額</th></tr>' +
+    x.lines.map(l => '<tr><td>' + esc(l.side) + '</td><td>' + esc(l.acct) + '</td><td class="n">' + fmt(l.amount).replace('NT$ ', '') + '</td></tr>').join('') + '</table>' +
+    (x.warn ? '<div class="warnline">' + esc(x.warn) + '</div>' : '') + '<div class="rowact"></div><div class="err"></div>';
+  const act = el.querySelector('.rowact'), err = el.querySelector('.err');
+  if (x.waitInvoice) { act.innerHTML = '<span class="badge inv">待補發票</span><span class="hint">KOL 補上傳發票後才能立帳</span>'; return el; }
+  if (x.selfReviewed) { act.innerHTML = '<span class="hint">你是這件的審核人，立帳要由其他會計同仁做。</span>'; return el; }
+  const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '輔翼傳票號碼';
+  const b = document.createElement('button'); b.className = 'primary'; b.textContent = '立帳';
+  act.appendChild(inp); act.appendChild(b);
+  b.onclick = async () => {
+    const no = inp.value.trim();
+    if (!no) { err.textContent = '請先填傳票號碼'; inp.focus(); return; }
+    if (!await ask({ title: '確認立帳', msg: x.kolName + '／' + x.project + '\n傳票號碼：' + no + '\n實領 ' + fmt(x.net), ok: '立帳' })) return;
+    b.disabled = true; err.textContent = '';
+    call('staffBook', [SESS, x.id, no], () => {
+      el.innerHTML = '<div class="ok">✓ ' + esc(x.id) + ' ' + esc(x.kolName) + ' 已立帳（傳票 ' + esc(no) + '），已通知出納。</div>';
+      const c = D.cases.find(k => k.id === x.id); if (c) c.status = '已立帳待付款';
+    }, m => { b.disabled = false; err.textContent = m; });
+  };
+  return el;
+}
+
+/* ---------- 出納付款 ---------- */
+function loadPay() {
+  $('payList').innerHTML = '<div class="center">載入中…</div>';
+  call('staffPayList', [SESS], list => {
+    const total = list.reduce((s, x) => s + x.net, 0);
+    $('paySum').textContent = '待付款 ' + list.length + ' 件，合計 ' + fmt(total);
+    $('payList').innerHTML = list.length ? '' : '<div class="card empty">目前沒有待付款的案件</div>';
+    list.forEach(x => $('payList').appendChild(payCard(x)));
+  }, m => { $('payList').innerHTML = '<div class="card err">' + esc(m) + '</div>'; });
+}
+function payCard(x) {
+  const el = document.createElement('div'); el.className = 'card';
+  const today = new Date(); const ds = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  el.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px"><b>' + esc(x.kolName) + '｜' + esc(x.project) + '</b><b>' + fmt(x.net) + '</b></div>' +
+    '<div class="hint" style="margin:0">' + esc(x.id) + '　傳票 ' + esc(x.voucherNo) + (x.payDate ? '　預計匯款 ' + esc(x.payDate) : '') + '</div>' +
+    '<dl class="kv" style="margin-top:8px"><dt>戶名</dt><dd>' + esc(x.holder) + '</dd>' +
+    '<dt>銀行</dt><dd><span class="mono">' + esc(x.bankCode) + '</span> ' + esc(x.bankName) + '　' + esc(x.branch) + (x.branchCode ? '（<span class="mono">' + esc(x.branchCode) + '</span>）' : '') + '</dd>' +
+    '<dt>帳號</dt><dd class="mono">' + esc(x.account) + '</dd></dl>' +
+    (x.warn ? '<div class="warnline">⚠ ' + esc(x.warn) + '</div>' : '') + '<div class="rowact"></div><div class="err"></div>';
+  const act = el.querySelector('.rowact'), err = el.querySelector('.err');
+  if (x.selfInvolved) { act.innerHTML = '<span class="hint">你是這件的審核人或立帳人，付款要由其他出納同仁做。</span>'; return el; }
+  const inp = document.createElement('input'); inp.type = 'date'; inp.value = ds;
+  const b = document.createElement('button'); b.className = 'primary'; b.textContent = '已付款';
+  act.appendChild(inp); act.appendChild(b);
+  b.onclick = async () => {
+    if (!inp.value) { err.textContent = '請選付款日'; return; }
+    if (!await ask({ title: '確認已付款', msg: x.kolName + '　' + fmt(x.net) + '\n付款日：' + inp.value + '\n系統會寄付款通知給 KOL。', ok: '確認' })) return;
+    b.disabled = true; err.textContent = '';
+    call('staffPay', [SESS, x.id, inp.value], () => {
+      el.innerHTML = '<div class="ok">✓ ' + esc(x.id) + ' ' + esc(x.kolName) + ' 已付款（' + esc(inp.value) + '），已通知 KOL。</div>';
+      const c = D.cases.find(k => k.id === x.id); if (c) { c.status = '已付款'; c.paid = inp.value.replace(/-/g, '/'); }
+    }, m => { b.disabled = false; err.textContent = m; });
+  };
+  return el;
+}
 $('nKol').onchange = () => {
   const k = D.roster.find(x => x.code === $('nKol').value);
   $('nName').value = k ? k.name : ''; $('nEmail').value = k ? k.email : '';

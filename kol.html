@@ -6,7 +6,7 @@
 <title>艾可國際｜勞務報酬單</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root { --ink:#202124; --mute:#5f6368; --line:#dadce0; --bg:#f6f7f9; --accent:#1a5f4a; --warn:#b3261e; --soft:#e8f3ef; }
+  :root { --ink:#202124; --mute:#5f6368; --line:#dadce0; --bg:#f6f7f9; --accent:#4f6d8f; --warn:#b3261e; --soft:#eaf0f6; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
   .wrap { max-width:620px; margin:0 auto; padding:16px 14px 60px; }
@@ -34,7 +34,7 @@
   .calc { background:var(--soft); border-radius:10px; padding:12px 14px; }
   .calc .l { display:flex; justify-content:space-between; padding:3px 0; }
   .calc .l small { display:block; color:var(--mute); font-size:12px; }
-  .calc .net { border-top:1px solid #c5dcd3; margin-top:6px; padding-top:8px; font-weight:700; font-size:18px; }
+  .calc .net { border-top:1px solid #cdd9e6; margin-top:6px; padding-top:8px; font-weight:700; font-size:18px; }
   .hint { color:var(--mute); font-size:13px; margin:6px 0 0; }
   .note { background:#fff4e5; border:1px solid #f5d29a; border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:14px; }
   .err { color:var(--warn); font-size:14px; margin-top:10px; white-space:pre-wrap; }
@@ -57,7 +57,12 @@
   .fw { color:#9a6700; font-size:13px; margin-top:4px; }
   .fw:empty { display:none; }
   input.bad, select.bad { border-color:var(--warn); background:#fff8f7; }
-  input.good { border-color:#7bb89f; }
+  input.good { border-color:#9db3cb; }
+  input[type=radio], input[type=checkbox] { accent-color:var(--accent); }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand img { height:30px; width:auto; display:block; }
+  .paybox { background:var(--soft); border-radius:10px; padding:10px 12px; font-size:14px; margin-top:12px; }
+  .paybox b { color:var(--accent); }
   .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
   .modal { background:#fff; border-radius:14px; max-width:420px; width:100%; padding:18px 18px 14px; box-shadow:0 8px 30px rgba(0,0,0,.25); }
   .modal .mt { font-size:13px; color:var(--mute); margin-bottom:4px; }
@@ -72,7 +77,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="co" id="co">艾可國際股份有限公司</div>
+    <div class="brand"><img alt="IKUK" src="data:image/png;base64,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"><div class="co" id="co">艾可國際股份有限公司</div></div>
     <h1 id="docTitle">勞務報酬單</h1>
   </header>
 
@@ -101,7 +106,21 @@
     <div class="card">
       <h2>款項明細</h2>
       <dl class="kv" id="doneKv"></dl>
-      <p class="hint">款項會在主管核准、會計立帳後匯出，匯款完成時會寄 Email 通知您。這個頁面可以截圖保存。</p>
+      <div class="paybox" id="donePay"></div>
+      <p class="hint">匯款完成時會寄 Email 通知您。這個頁面可以截圖保存。</p>
+    </div>
+    <div class="card hidden" id="lateInv">
+      <h2>補上傳發票</h2>
+      <p class="hint" style="margin-top:0">收到發票後，本公司才會進行核銷與匯款作業，預計匯款日從補上傳那天起算。</p>
+      <label class="f">發票號碼 <small>（2 碼英文＋8 碼數字）</small></label>
+      <input type="text" id="lateNo" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例如 AB12345678" maxlength="11">
+      <div class="up" style="margin-top:10px">
+        <div class="t">發票照片或電子發票證明聯</div>
+        <input type="file" id="fLate" accept="image/*,application/pdf">
+        <img id="pLate" class="hidden" alt="">
+      </div>
+      <div class="err" id="lateErr"></div>
+      <button type="button" class="primary" id="lateBtn" style="margin-top:10px">上傳發票</button>
     </div>
   </div>
 
@@ -127,11 +146,14 @@
         <label class="f">發票號碼 <small>（2 碼英文＋8 碼數字）</small></label>
         <input type="text" id="invoiceNo" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例如 AB12345678" maxlength="11">
         <div class="fe" id="e_invoiceNo"></div>
-        <div class="up" style="margin-top:10px">
-          <div class="t">發票照片或電子發票證明聯 <small>（選填，有的話請附上）</small></div>
+        <div class="up" style="margin-top:10px" id="invUp">
+          <div class="t">發票照片或電子發票證明聯 <small>（必附）</small></div>
           <input type="file" id="fInvoice" accept="image/*,application/pdf">
           <img id="pInvoice" class="hidden" alt="">
+          <div class="fe" id="e_fInvoice"></div>
         </div>
+        <label class="chk"><input type="checkbox" id="invLater"><span>發票稍後提供</span></label>
+        <p class="hint" id="invLaterHint" style="margin-top:0">送出後可以用同一個連結補上傳發票。本公司<b>收到發票後</b>才會進行核銷與匯款作業。</p>
         <div class="calc" style="margin-top:14px">
           <div class="l"><span>發票金額<small>含 5% 營業稅</small></span><span id="iAmt"></span></div>
           <div class="l"><span>代扣所得稅／補充保費<small>公司行號開立發票，免扣</small></span><span>NT$ 0</span></div>
@@ -210,7 +232,8 @@
         <input type="text" id="address" autocomplete="street-address">
         <div class="fe" id="e_address"></div>
 
-        <label class="f" style="margin-top:18px">匯款銀行</label>
+        <div class="paybox" style="margin-top:18px">建議優先提供<b>華南銀行</b>帳戶；其他銀行帳戶可能會被扣 15～30 元的跨行匯款手續費。</div>
+        <label class="f">匯款銀行</label>
         <input type="text" id="bank" list="banks" placeholder="輸入銀行名稱或代碼，例如 822 或 中國信託">
         <datalist id="banks"></datalist>
         <div class="fe" id="e_bank"></div>
@@ -249,6 +272,7 @@
       <label class="f">簽名 <small>（用手指或滑鼠在框內簽）</small></label>
       <canvas id="sig"></canvas>
       <div style="text-align:right;margin-top:6px"><button type="button" class="ghost" id="sigClear">清除重簽</button></div>
+      <div class="paybox" id="payPrev"></div>
       <div class="err" id="err"></div>
       <button type="button" class="primary" id="submitBtn" style="margin-top:12px">送出</button>
     </div>
@@ -463,7 +487,7 @@ const RULES = {
   holder: v => !v ? '請填戶名' : '',
   account: v => { const d = digits(v); return !d ? '請填帳號' : !/^\d+$/.test(d) ? '帳號只能是數字' : (d.length < 6 || d.length > 16) ? '帳號長度不對（一般是 10～14 碼）' : ''; },
   nationality: v => !v ? '請填國籍' : '',
-  invoiceNo: v => { const d = v.toUpperCase().replace(/[\s-]/g, ''); return !d ? '請填發票號碼' : !/^[A-Z]{2}\d{8}$/.test(d) ? '發票號碼是 2 碼英文＋8 碼數字，例如 AB12345678' : ''; },
+  invoiceNo: v => { const d = v.toUpperCase().replace(/[\s-]/g, ''); return !d ? ($('invLater').checked ? '' : '請填發票號碼') : !/^[A-Z]{2}\d{8}$/.test(d) ? '發票號碼是 2 碼英文＋8 碼數字，例如 AB12345678' : ''; },
 };
 const touched = {};
 function active(id) {   // 欄位目前是否需要檢查
@@ -547,7 +571,15 @@ function onChange() {
   $('cNhi').textContent = '− ' + fmt(c.nhi); $('cNhiN').textContent = c.nhiNote;
   $('cNet').textContent = fmt(c.net);
   $('iAmt').textContent = fmt(D.amount); $('iNet').textContent = fmt(D.amount);
+  $('invLaterHint').classList.toggle('hidden', !$('invLater').checked);
+  $('payPrev').innerHTML = '';
+  const pp = document.createElement('span');
+  if (inv && $('invLater').checked) pp.innerHTML = '發票稍後提供：本公司<b>收到發票後</b>才會核銷與匯款，匯款日從補上傳那天起算。';
+  else { pp.appendChild(document.createTextNode('現在送出，預計匯款日：')); const b = document.createElement('b'); b.textContent = D.payPreview; pp.appendChild(b); }
+  $('payPrev').appendChild(pp);
+  const rule = document.createElement('div'); rule.className = 'hint'; rule.textContent = PAY_RULE; $('payPrev').appendChild(rule);
 }
+const PAY_RULE = '付款時程：每月 6 日前送出，當月 16 日匯款；21 日前送出，次月 1 日匯款；22 日以後送出，次月 16 日匯款。遇假日順延至下一個工作日。';
 
 function kv(box, pairs) {
   box.innerHTML = '';
@@ -558,7 +590,7 @@ function render(d) {
   D = d;
   $('loading').classList.add('hidden');
   $('co').textContent = d.company; $('coName2').textContent = d.company;
-  if (!d.editable) return renderDone(d.summary, d.status);
+  if (!d.editable) return renderDone(d.summary);
   $('form').classList.remove('hidden');
   if (d.note) { $('rejectNote').textContent = d.note; $('rejectNote').classList.remove('hidden'); }
   $('vProject').textContent = d.project; $('vPeriod').textContent = d.period;
@@ -591,12 +623,24 @@ function render(d) {
   setupSig();
 }
 
-function renderDone(s, status) {
-  $('form').classList.add('hidden'); $('doneView').classList.remove('hidden');
-  $('doneTitle').textContent = status === '已付款' ? '款項已匯出' : '已收到，謝謝！';
-  $('doneStatus').textContent = '目前狀態：' + status + (s && s.submittedAt ? '　送出時間：' + s.submittedAt : '') + (s && s.paidAt ? '　付款日：' + s.paidAt : '');
-  if (s && s.category === 'INV') kv($('doneKv'), [['請款方式', '公司行號開立發票'], ['實際匯入', fmt(s.net)]]);
-  else if (s) kv($('doneKv'), [['所得類別', s.category], ['代扣所得稅', fmt(s.tax)], ['補充保費', fmt(s.nhi)], ['實際匯入', fmt(s.net)]]);
+function renderDone(s) {
+  s = s || {};
+  $('form').classList.add('hidden'); $('loading').classList.add('hidden'); $('doneView').classList.remove('hidden');
+  const paid = s.kolStatus === '已匯款';
+  $('doneTitle').textContent = paid ? '款項已匯出' : s.kolStatus === '已取消' ? '這張單據已取消' : s.invoicePending ? '已收到，還差發票' : '已收到，謝謝！';
+  $('doneStatus').textContent = '目前狀態：' + (s.kolStatus || '處理中') + (s.submittedAt ? '　送出時間：' + s.submittedAt : '');
+  if (s.category === 'INV') kv($('doneKv'), [['請款方式', '公司行號開立發票'], ['發票號碼', s.invoiceNo || '（尚未提供）'], ['實際匯入', fmt(s.net)]]);
+  else kv($('doneKv'), [['所得類別', s.category], ['代扣所得稅', fmt(s.tax)], ['補充保費', fmt(s.nhi)], ['實際匯入', fmt(s.net)]]);
+  const box = $('donePay'); box.innerHTML = '';
+  const line = document.createElement('div');
+  const b = document.createElement('b');
+  if (paid) { line.appendChild(document.createTextNode('匯款日：')); b.textContent = s.paidAt || ''; }
+  else if (s.invoicePending) { line.appendChild(document.createTextNode('預計匯款日：')); b.textContent = '收到發票後安排'; }
+  else { line.appendChild(document.createTextNode('預計匯款日：')); b.textContent = s.payDate || '依付款時程安排'; }
+  line.appendChild(b); box.appendChild(line);
+  if (!paid) { const r = document.createElement('div'); r.className = 'hint'; r.textContent = PAY_RULE; box.appendChild(r); }
+  $('lateInv').classList.toggle('hidden', !s.invoicePending);
+  if (s.invoicePending && s.invoiceNo) $('lateNo').value = s.invoiceNo;
 }
 
 /* ---------- 檔案 ---------- */
@@ -670,6 +714,11 @@ $('submitBtn').addEventListener('click', () => {
     if (!(D.existing && D.existing.hasBook) && !files.passbook) errs.push('請上傳存摺封面');
   }
   if (ex && !files.proof && !(D.existing && D.existing.hasProof)) errs.push('勾選免扣補充保費，請上傳證明');
+  if (inv && !$('invLater').checked && !files.invoice) {
+    errs.push('請上傳發票，或勾選「發票稍後提供」');
+    $('e_fInvoice').textContent = '請上傳發票，或勾選下方「發票稍後提供」';
+    if (!first) first = $('fInvoice');
+  }
   if (!$('agreeAmount').checked) errs.push('請勾選確認金額');
   if (!$('agreePrivacy').checked) errs.push('請勾選同意個資告知');
   if (!sigDrawn) errs.push('請簽名');
@@ -681,7 +730,7 @@ $('submitBtn').addEventListener('click', () => {
 
   const b = bankParts();
   const data = {
-    payMode: inv ? 'invoice' : 'personal', invoiceNo: inv ? $('invoiceNo').value.toUpperCase().replace(/[\s-]/g, '') : '',
+    payMode: inv ? 'invoice' : 'personal', invoiceLater: inv && $('invLater').checked, invoiceNo: inv ? $('invoiceNo').value.toUpperCase().replace(/[\s-]/g, '') : '',
     category: inv ? 'INV' : (val('cat') || D.category), residency: res, nationality: $('nationality').value.trim(),
     nhiExemptReason: ex ? $('exemptReason').value : '', reuse: reuse(),
     name: $('name').value.trim(), idNo: $('idNo').value.trim().toUpperCase(), phone: digits($('phone').value),
@@ -697,19 +746,47 @@ $('submitBtn').addEventListener('click', () => {
   google.script.run
     .withSuccessHandler(r => {
       window.scrollTo(0, 0);
-      renderDone({ category: r.category, tax: r.tax, nhi: r.nhi, net: r.net }, '待主管審核');
+      renderDone(r);
     })
-    .withFailureHandler(e => { btn.disabled = false; btn.textContent = label; $('err').textContent = (e && e.message) || String(e); })
+    .withFailureHandler(e => {
+      btn.disabled = false; btn.textContent = label;
+      const m = (e && e.message) || String(e);
+      $('err').textContent = m.indexOf('NEED_VERIFY') >= 0 ? '驗證已過期（超過 24 小時），請重新整理頁面、收驗證碼後再送出。' : m;
+    })
     .kolSubmit(CASE_ID, TOKEN, Object.assign(data, { sess: SESS }));
 });
 
 $('exemptChk').addEventListener('change', onChange);
+$('invLater').addEventListener('change', () => { $('e_fInvoice').textContent = ''; onChange(); });
+$('fInvoice').addEventListener('change', () => { $('e_fInvoice').textContent = ''; });
+
+// ---- 送出後補上傳發票 ----
+let lateFile = null;
+$('fLate').addEventListener('change', async e => {
+  $('lateErr').textContent = '';
+  try {
+    lateFile = await readFile(e.target.files[0]);
+    const p = $('pLate');
+    if (lateFile && lateFile.indexOf('data:image') === 0) { p.src = lateFile; p.classList.remove('hidden'); } else p.classList.add('hidden');
+  } catch (x) { lateFile = null; e.target.value = ''; $('lateErr').textContent = x.message; }
+});
+$('lateBtn').addEventListener('click', () => {
+  const no = $('lateNo').value.toUpperCase().replace(/[\s-]/g, '');
+  if (!/^[A-Z]{2}\d{8}$/.test(no)) { $('lateErr').textContent = '發票號碼是 2 碼英文＋8 碼數字，例如 AB12345678'; return; }
+  if (!lateFile) { $('lateErr').textContent = '請選擇發票照片或 PDF'; return; }
+  const b = $('lateBtn'); b.disabled = true; b.textContent = '上傳中…'; $('lateErr').textContent = '';
+  google.script.run.withSuccessHandler(r => {
+    b.disabled = false; b.textContent = '上傳發票'; window.scrollTo(0, 0); renderDone(r);
+    notice('已收到發票，謝謝！預計匯款日：' + (r.payDate || '依付款時程安排'));
+  }).withFailureHandler(e => { b.disabled = false; b.textContent = '上傳發票'; $('lateErr').textContent = (e && e.message) || String(e); })
+    .kolUploadInvoice(CASE_ID, TOKEN, SESS, { invoiceNo: no, file: lateFile });
+});
 $('exemptReason').addEventListener('change', onChange);
 
 // ---- Email 驗證碼 ----
 const SESS_KEY = 'kolsess_' + CASE_ID;
 let SESS = '';
-try { SESS = sessionStorage.getItem(SESS_KEY) || ''; } catch (e) { /* ignore */ }
+try { SESS = localStorage.getItem(SESS_KEY) || ''; } catch (e) { /* ignore */ }
 function showGate() {
   google.script.run.withSuccessHandler(g => {
     $('loading').classList.add('hidden');
@@ -722,7 +799,7 @@ function loadCase() {
   google.script.run.withSuccessHandler(r => { $('gateView').classList.add('hidden'); render(r); })
     .withFailureHandler(e => {
       const msg = (e && e.message) || String(e);
-      if (msg.indexOf('NEED_VERIFY') >= 0) { SESS = ''; showGate(); } else showFatal(msg);
+      if (msg.indexOf('NEED_VERIFY') >= 0) { SESS = ''; try { localStorage.removeItem(SESS_KEY); } catch (x) { /* ignore */ } showGate(); } else showFatal(msg);
     }).kolLoad(CASE_ID, TOKEN, SESS);
 }
 $('sendCodeBtn').addEventListener('click', () => {
@@ -736,7 +813,7 @@ $('sendCodeBtn').addEventListener('click', () => {
 $('verifyBtn').addEventListener('click', () => {
   const b = $('verifyBtn'); b.disabled = true; $('gateErr').textContent = '';
   google.script.run.withSuccessHandler(r => {
-    SESS = r.sess; try { sessionStorage.setItem(SESS_KEY, SESS); } catch (e) { /* ignore */ }
+    SESS = r.sess; try { localStorage.setItem(SESS_KEY, SESS); } catch (e) { /* ignore */ }
     b.disabled = false; $('gateView').classList.add('hidden'); $('loading').classList.remove('hidden'); loadCase();
   }).withFailureHandler(e => { b.disabled = false; $('gateErr').textContent = (e && e.message) || String(e); })
     .kolVerify(CASE_ID, TOKEN, $('codeInput').value);
