@@ -362,8 +362,40 @@ function fillBody(box, c) {
     b.disabled = true;
     call('staffReturn', [SESS, c.id, r], replace, m => { b.disabled = false; err.textContent = m; });
   });
+  if (c.canFile && c.hasPdf) btn('單據 PDF', 'ghost', b => openFile(c.id, 'pdf', b, err));
+  if (c.canFile && c.hasInvoice) btn('發票檔案', 'ghost', b => openFile(c.id, 'invoice', b, err));
+  if (c.canChangeCat) btn('指定所得類別', 'ghost', async b => {
+    const v = await ask({ title: '指定所得類別', msg: '輸入 9B、9A、50 或 92（目前：' + (c.category || '未定') + '）。\n案件會退回給合作方重新確認金額並簽名，合作方之後不能再改類別。', input: true, value: c.category,
+      check: x => ['9B', '9A', '50', '92'].indexOf(x.toUpperCase()) < 0 ? '只能輸入 9B、9A、50 或 92' : '' , ok: '指定並通知合作方' });
+    if (!v) return;
+    b.disabled = true;
+    call('staffChangeCategory', [SESS, c.id, v.toUpperCase()], replace, m => { b.disabled = false; err.textContent = m; });
+  });
+  if (c.canVoid) btn('作廢', 'danger', async b => {
+    const booked = c.status === '已立帳待付款';
+    const r = await ask({ title: '作廢案件', msg: (booked ? '這件已經立帳，作廢後請記得到輔翼沖銷傳票。\n' : '') + '作廢後合作方連結會失效，不能復原。\n作廢原因：', input: true, required: true, ok: '作廢', danger: true });
+    if (!r) return;
+    b.disabled = true;
+    call('staffVoid', [SESS, c.id, r], replace, m => { b.disabled = false; err.textContent = m; });
+  });
   if (has('accountant') && c.status === '已核准待立帳') btn('到「會計立帳」處理', 'ghost', () => showTab('acct'));
   if (has('cashier') && c.status === '已立帳待付款') btn('到「出納付款」處理', 'ghost', () => showTab('pay'));
+}
+
+// ---- 開啟單據 PDF／發票（由系統讀出，不需要雲端硬碟權限） ----
+function openFile(id, kind, b, errBox) {
+  const win = window.open('', '_blank');
+  if (win) win.document.write('<p style="font-family:sans-serif">讀取中…</p>');
+  const t = b.textContent; b.disabled = true; b.textContent = '讀取中…';
+  call('staffFile', [SESS, id, kind], r => {
+    b.disabled = false; b.textContent = t;
+    const bin = atob(r.b64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: r.mime }));
+    if (win && !win.closed) win.location.href = url;
+    else { const a = document.createElement('a'); a.href = url; a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  }, m => { b.disabled = false; b.textContent = t; if (win) win.close(); if (errBox) errBox.textContent = m; else ask({ title: '讀取失敗', msg: m, noCancel: true, ok: '知道了' }); });
 }
 
 // ---- 修改案件（主管核准前） ----
@@ -473,12 +505,14 @@ function acctCard(x) {
   el.innerHTML = '<div class="top" style="display:flex;justify-content:space-between;gap:10px"><div><div class="t1"><b>' + esc(x.kolName) + '｜' + esc(x.project) + '</b></div>' +
     '<div class="t2 hint" style="margin:0">' + esc(x.id) + '　' + esc(x.dept) + '　核准：' + esc(x.reviewer) + ' ' + esc(x.reviewedAt) +
     (x.payDate ? '　預計匯款 ' + esc(x.payDate) : '') + '</div></div>' +
-    (x.pdf ? '<a class="hint" href="' + esc(x.pdf) + '" target="_blank" rel="noopener">單據 PDF</a>' : '') + '</div>' +
+    '<span>' + (x.pdf ? '<button class="ghost pdfBtn">單據 PDF</button> ' : '') + (x.hasInvoice ? '<button class="ghost invBtn">發票</button>' : '') + '</span></div>' +
     '<div class="hint" style="margin-top:6px">摘要：' + esc(x.memo) + '</div>' +
     '<table class="vt"><tr><th>借/貸</th><th>科目</th><th class="n">金額</th></tr>' +
     x.lines.map(l => '<tr><td>' + esc(l.side) + '</td><td>' + esc(l.acct) + '</td><td class="n">' + fmt(l.amount).replace('NT$ ', '') + '</td></tr>').join('') + '</table>' +
     (x.warn ? '<div class="warnline">' + esc(x.warn) + '</div>' : '') + '<div class="rowact"></div><div class="err"></div>';
   const act = el.querySelector('.rowact'), err = el.querySelector('.err');
+  const pb = el.querySelector('.pdfBtn'); if (pb) pb.onclick = () => openFile(x.id, 'pdf', pb, err);
+  const ib = el.querySelector('.invBtn'); if (ib) ib.onclick = () => openFile(x.id, 'invoice', ib, err);
   if (x.waitInvoice) { act.innerHTML = '<span class="badge inv">待補發票</span><span class="hint">合作方補上傳發票後才能立帳</span>'; return el; }
   if (x.selfReviewed) { act.innerHTML = '<span class="hint">你是這件的審核人，立帳要由其他會計同仁做。</span>'; return el; }
   const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '輔翼傳票號碼';
