@@ -321,7 +321,8 @@ function fillBody(box, c) {
   if (c.reviewNote || c.reviewer) kv.push(['審核', (c.reviewer || '') + (c.reviewNote ? '　' + c.reviewNote : '')]);
   if (c.payMode === '發票') kv.push(['發票', (c.invoiceNo || '（未提供號碼）') + (c.invoiceStatus === '待補' ? '　⚠ 待合作方補上傳，收到前不能立帳' : '　已收')]);
   if (c.payDate && !c.paid) kv.push(['預計匯款日', c.payDate]);
-  if (c.paid) kv.push(['付款日', c.paid]);
+  if (c.voucherNo) kv.push(['傳票號碼', c.voucherNo + (c.booker ? '　' + c.booker : '')]);
+  if (c.paid) kv.push(['付款日', c.paid + (c.payer ? '　' + c.payer : '')]);
   box.innerHTML = '<dl class="kv">' + kv.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl><div class="acts"></div><div class="err"></div>';
   const acts = box.querySelector('.acts'), err = box.querySelector('.err');
   const btn = (text, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = text; b.onclick = e => { e.stopPropagation(); fn(b); }; acts.appendChild(b); return b; };
@@ -364,6 +365,27 @@ function fillBody(box, c) {
   });
   if (c.canFile && c.hasPdf) btn('單據 PDF', 'ghost', b => openFile(c.id, 'pdf', b, err));
   if (c.canFile && c.hasInvoice) btn('發票檔案', 'ghost', b => openFile(c.id, 'invoice', b, err));
+  if (has('accountant') && c.hasPerson) btn('身分證影本', 'ghost', b => openFile(c.id, 'id', b, err));
+  if ((has('accountant') || has('cashier')) && c.hasPerson) btn('存摺封面', 'ghost', b => openFile(c.id, 'passbook', b, err));
+  if (has('accountant') && c.hasProof) btn('免扣證明', 'ghost', b => openFile(c.id, 'proof', b, err));
+  btn('歷程', 'ghost', b => showLog(c, b, err));
+  if (c.canUnbook) btn('取消立帳', 'danger', async b => {
+    const r = await ask({ title: '取消立帳', msg: '傳票 ' + (c.voucherNo || '') + '\n取消後回到「已核准待立帳」，可以重新填傳票號碼立帳，或再退回重填。\n請記得到輔翼刪除或沖銷原傳票。\n原因：', input: true, required: true, ok: '取消立帳', danger: true });
+    if (!r) return;
+    b.disabled = true;
+    call('staffUnbook', [SESS, c.id, r], replace, m => { b.disabled = false; err.textContent = m; });
+  });
+  if (c.canUnpay) btn('取消付款', 'danger', async b => {
+    const r = await ask({ title: '取消付款', msg: '付款日 ' + (c.paid || '') + '\n取消後回到「已立帳待付款」。合作方已經收到的付款通知信不會收回，如果款項其實沒匯出，請另外聯絡合作方。\n原因：', input: true, required: true, ok: '取消付款', danger: true });
+    if (!r) return;
+    b.disabled = true;
+    call('staffUnpay', [SESS, c.id, r], replace, m => { b.disabled = false; err.textContent = m; });
+  });
+  if (c.canUnvoid) btn('復原作廢', 'ghost', async b => {
+    if (!await ask({ title: '復原作廢', msg: '把這件恢復到作廢前的狀態？', ok: '復原' })) return;
+    b.disabled = true;
+    call('staffUnvoid', [SESS, c.id], replace, m => { b.disabled = false; err.textContent = m; });
+  });
   if (c.canChangeCat) btn('指定所得類別', 'ghost', async b => {
     const v = await ask({ title: '指定所得類別', msg: '輸入 9B、9A、50 或 92（目前：' + (c.category || '未定') + '）。\n案件會退回給合作方重新確認金額並簽名，合作方之後不能再改類別。', input: true, value: c.category,
       check: x => ['9B', '9A', '50', '92'].indexOf(x.toUpperCase()) < 0 ? '只能輸入 9B、9A、50 或 92' : '' , ok: '指定並通知合作方' });
@@ -396,6 +418,15 @@ function openFile(id, kind, b, errBox) {
     else { const a = document.createElement('a'); a.href = url; a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); }
     setTimeout(() => URL.revokeObjectURL(url), 120000);
   }, m => { b.disabled = false; b.textContent = t; if (win) win.close(); if (errBox) errBox.textContent = m; else ask({ title: '讀取失敗', msg: m, noCancel: true, ok: '知道了' }); });
+}
+
+// ---- 案件歷程 ----
+function showLog(c, b, errBox) {
+  b.disabled = true;
+  call('staffCaseLog', [SESS, c.id], list => {
+    b.disabled = false;
+    ask({ title: c.id + ' 歷程', msg: list.length ? list.map(x => x.t + '　' + x.act + '　' + x.who + (x.detail ? '\n　' + x.detail : '')).join('\n') : '還沒有紀錄。', noCancel: true, ok: '關閉' });
+  }, m => { b.disabled = false; errBox.textContent = m; });
 }
 
 // ---- 修改案件（主管核准前） ----
@@ -505,7 +536,7 @@ function acctCard(x) {
   el.innerHTML = '<div class="top" style="display:flex;justify-content:space-between;gap:10px"><div><div class="t1"><b>' + esc(x.kolName) + '｜' + esc(x.project) + '</b></div>' +
     '<div class="t2 hint" style="margin:0">' + esc(x.id) + '　' + esc(x.dept) + '　核准：' + esc(x.reviewer) + ' ' + esc(x.reviewedAt) +
     (x.payDate ? '　預計匯款 ' + esc(x.payDate) : '') + '</div></div>' +
-    '<span>' + (x.pdf ? '<button class="ghost pdfBtn">單據 PDF</button> ' : '') + (x.hasInvoice ? '<button class="ghost invBtn">發票</button>' : '') + '</span></div>' +
+    '<span>' + (x.pdf ? '<button class="ghost pdfBtn">單據 PDF</button> ' : '') + (x.hasInvoice ? '<button class="ghost invBtn">發票</button> ' : '') + (x.hasPerson ? '<button class="ghost idBtn">身分證</button>' : '') + '</span></div>' +
     '<div class="hint" style="margin-top:6px">摘要：' + esc(x.memo) + '</div>' +
     '<table class="vt"><tr><th>借/貸</th><th>科目</th><th class="n">金額</th></tr>' +
     x.lines.map(l => '<tr><td>' + esc(l.side) + '</td><td>' + esc(l.acct) + '</td><td class="n">' + fmt(l.amount).replace('NT$ ', '') + '</td></tr>').join('') + '</table>' +
@@ -513,6 +544,7 @@ function acctCard(x) {
   const act = el.querySelector('.rowact'), err = el.querySelector('.err');
   const pb = el.querySelector('.pdfBtn'); if (pb) pb.onclick = () => openFile(x.id, 'pdf', pb, err);
   const ib = el.querySelector('.invBtn'); if (ib) ib.onclick = () => openFile(x.id, 'invoice', ib, err);
+  const db = el.querySelector('.idBtn'); if (db) db.onclick = () => openFile(x.id, 'id', db, err);
   if (x.waitInvoice) { act.innerHTML = '<span class="badge inv">待補發票</span><span class="hint">合作方補上傳發票後才能立帳</span>'; return el; }
   if (x.selfReviewed) { act.innerHTML = '<span class="hint">你是這件的審核人，立帳要由其他會計同仁做。</span>'; return el; }
   const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '輔翼傳票號碼';
@@ -548,9 +580,10 @@ function payCard(x) {
     '<div class="hint" style="margin:0">' + esc(x.id) + '　傳票 ' + esc(x.voucherNo) + (x.payDate ? '　預計匯款 ' + esc(x.payDate) : '') + '</div>' +
     '<dl class="kv" style="margin-top:8px"><dt>戶名</dt><dd>' + esc(x.holder) + '</dd>' +
     '<dt>銀行</dt><dd><span class="mono">' + esc(x.bankCode) + '</span> ' + esc(x.bankName) + '　' + esc(x.branch) + (x.branchCode ? '（<span class="mono">' + esc(x.branchCode) + '</span>）' : '') + '</dd>' +
-    '<dt>帳號</dt><dd class="mono">' + esc(x.account) + '</dd></dl>' +
+    '<dt>帳號</dt><dd class="mono">' + esc(x.account) + (x.hasBook ? '　<button class="ghost bookBtn">看存摺封面</button>' : '') + '</dd></dl>' +
     (x.warn ? '<div class="warnline">⚠ ' + esc(x.warn) + '</div>' : '') + '<div class="rowact"></div><div class="err"></div>';
   const act = el.querySelector('.rowact'), err = el.querySelector('.err');
+  const bb = el.querySelector('.bookBtn'); if (bb) bb.onclick = () => openFile(x.id, 'passbook', bb, err);
   if (x.selfInvolved) { act.innerHTML = '<span class="hint">你是這件的審核人或立帳人，付款要由其他出納同仁做。</span>'; return el; }
   const inp = document.createElement('input'); inp.type = 'date'; inp.value = ds;
   const b = document.createElement('button'); b.className = 'primary'; b.textContent = '已付款';
