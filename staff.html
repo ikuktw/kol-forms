@@ -116,7 +116,18 @@
 
     <div id="payView" class="hidden">
       <div class="sumbar"><div class="hint" id="paySum"></div><button class="ghost" id="payCsv">下載付款清單（Excel）</button></div>
-      <p class="hint" style="margin-top:0">用網銀匯款後，填付款日按「已付款」，系統會寄付款通知給合作方。</p>
+      <div class="card" id="bankBar">
+        <b>華南銀行網銀作業</b>　<label class="hint"><input type="checkbox" id="payAll"> 全選</label>　<span class="hint" id="paySelInfo">尚未勾選</span>
+        <div class="hint" style="margin-top:8px">① 新合作方先加入常用帳號（卡片上沒有「整批常用 ✓」的）：下載匯入檔 → 網銀匯入 → 回來按「已匯入」</div>
+        <div class="rowact"><button class="ghost" id="dlBatch">整批常用帳號檔</button><button class="ghost" id="dlSingle">單筆常用帳號檔</button>
+          <span class="hint">匯入成功後：</span><button class="ghost" id="mkBatch">已匯入整批常用</button><button class="ghost" id="mkSingle">已匯入單筆常用</button></div>
+        <div class="hint" style="margin-top:8px">② 在網銀設定預約轉帳（整批可下載付款檔上傳，免逐筆輸入）</div>
+        <div class="rowact"><span class="hint">轉帳日</span><input type="date" id="bkDate" style="flex:0 0 auto"><button class="ghost" id="dlDat">整批付款檔（.DAT）</button></div>
+        <div class="hint" style="margin-top:8px">③ 網銀設定好後回來回填，系統會寄信告訴合作方預約日期與金額</div>
+        <div class="rowact"><button class="primary" id="rsSingle">已設定單筆預約</button><button class="primary" id="rsBatch">已設定整批預約</button></div>
+        <div class="hint" style="margin-top:8px">④ 轉帳日確認已扣款後：<button class="ghost" id="paySelBtn">勾選的標記已付款</button>（付款日用各件的預約轉帳日；已預約的不會再寄信給合作方）</div>
+        <div class="err" id="bkErr"></div><div id="bkMsg"></div>
+      </div>
       <div id="payList"></div>
     </div>
 
@@ -321,6 +332,7 @@ function fillBody(box, c) {
   if (c.reviewNote || c.reviewer) kv.push(['審核', (c.reviewer || '') + (c.reviewNote ? '　' + c.reviewNote : '')]);
   if (c.payMode === '發票') kv.push(['發票', (c.invoiceNo || '（未提供號碼）') + (c.invoiceStatus === '待補' ? '　⚠ 待合作方補上傳，收到前不能立帳' : '　已收')]);
   if (c.payDate && !c.paid) kv.push(['預計匯款日', c.payDate]);
+  if (c.reserve) kv.push(['預約轉帳', c.reserve]);
   if (c.voucherNo) kv.push(['傳票號碼', c.voucherNo + (c.booker ? '　' + c.booker : '')]);
   if (c.paid) kv.push(['付款日', c.paid + (c.payer ? '　' + c.payer : '')]);
   box.innerHTML = '<dl class="kv">' + kv.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl><div class="acts"></div><div class="err"></div>';
@@ -564,36 +576,230 @@ function acctCard(x) {
 }
 
 /* ---------- 出納付款 ---------- */
-function loadPay() {
+let PAY = [], PSEL = new Set();
+function isoToday() { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+function loadPay(keepMsg) {
   $('payList').innerHTML = '<div class="center">載入中…</div>';
+  if (!keepMsg) { $('bkMsg').innerHTML = ''; $('bkErr').textContent = ''; }
   call('staffPayList', [SESS], list => {
+    PAY = list; PSEL = new Set([...PSEL].filter(id => list.some(x => x.id === id && !x.selfInvolved)));
     const total = list.reduce((s, x) => s + x.net, 0);
-    $('paySum').textContent = '待付款 ' + list.length + ' 件，合計 ' + fmt(total);
+    const rs = list.filter(x => x.reserveIso).length;
+    $('paySum').textContent = '待付款 ' + list.length + ' 件，合計 ' + fmt(total) + (rs ? '（其中 ' + rs + ' 件已預約轉帳）' : '');
     $('payList').innerHTML = list.length ? '' : '<div class="card empty">目前沒有待付款的案件</div>';
     list.forEach(x => $('payList').appendChild(payCard(x)));
+    if (!$('bkDate').value) { const t = isoToday(); const f = list.map(x => x.payDateIso).filter(d => d && d >= t).sort()[0]; $('bkDate').value = f || ''; }
+    paySelInfo();
   }, m => { $('payList').innerHTML = '<div class="card err">' + esc(m) + '</div>'; });
 }
+function paySelInfo() {
+  const sel = PAY.filter(x => PSEL.has(x.id));
+  $('paySelInfo').textContent = sel.length ? '已勾選 ' + sel.length + ' 件，合計 ' + fmt(sel.reduce((s, x) => s + x.net, 0)) : '尚未勾選';
+  const can = PAY.filter(x => !x.selfInvolved);
+  $('payAll').checked = can.length > 0 && can.every(x => PSEL.has(x.id));
+  document.querySelectorAll('.paySel').forEach(cb => { cb.checked = PSEL.has(cb.dataset.id); });
+}
+$('payAll').onchange = () => { PSEL = new Set($('payAll').checked ? PAY.filter(x => !x.selfInvolved).map(x => x.id) : []); paySelInfo(); };
+function selIds() { return PAY.filter(x => PSEL.has(x.id)).map(x => x.id); }
+function bkFail(list) { return list && list.length ? '<div class="warnline">⚠ ' + list.map(esc).join('<br>⚠ ') + '</div>' : ''; }
+
+/* ---- 華銀 Big5 定長檔（與 hncb 華南整批付款轉檔相同的格式與編碼方式） ---- */
+let B5 = null;
+function big5Table() {
+  if (B5) return B5;
+  B5 = new Map();
+  const dec = new TextDecoder('big5');
+  // 先建常用字區 A4–F9，再符號區 A1–A3，最後其他（同字多碼位時選標準碼）
+  const leads = []; for (let l = 0xa4; l <= 0xf9; l++) leads.push(l); for (let l = 0xa1; l <= 0xa3; l++) leads.push(l); for (let l = 0x81; l <= 0xfe; l++) if (l < 0xa1 || l > 0xf9) leads.push(l);
+  for (const l of leads) for (let t = 0x40; t <= 0xfe; t++) {
+    if (t > 0x7e && t < 0xa1) continue;
+    const ch = dec.decode(new Uint8Array([l, t]));
+    if (ch.length === 1 && ch !== '\ufffd' && !B5.has(ch)) B5.set(ch, [l, t]);
+  }
+  return B5;
+}
+function big5(str, label) {
+  const out = [];
+  for (const ch of String(str)) {
+    const c = ch.codePointAt(0);
+    if (c < 0x80) { out.push(c); continue; }
+    const b = big5Table().get(ch);
+    if (!b) throw new Error('「' + label + '」有銀行系統（Big5）無法表示的字：' + ch);
+    out.push(b[0], b[1]);
+  }
+  return out;
+}
+function bpad(str, n, label) {
+  const b = big5(str == null ? '' : str, label);
+  if (b.length > n) throw new Error('「' + label + '」太長（' + b.length + ' bytes，上限 ' + n + '）：' + str);
+  while (b.length < n) b.push(0x20);
+  return b;
+}
+function numPad(v, n, label) { v = String(v); if (!/^\d+$/.test(v) || v.length > n) throw new Error(label + ' 應為最多 ' + n + ' 碼數字：' + v); return big5(v.padStart(n, '0'), label); }
+function custeditLine(r) { // 整批常用帳號 CUSTEDIT（戶名 40 bytes 版，每行 450 bytes）
+  return [].concat(bpad('', 20, '保留欄'), bpad(r.bank3 + r.branch4, 7, '解款行'), bpad(r.acct, 14, '帳號'), bpad(r.name, 40, '戶名'),
+    bpad('00000000000000', 14, '保留欄'), bpad('', 40, '保留欄'), bpad('勞報單合作方', 40, '說明'), bpad(r.code, 40, '資料編號'),
+    bpad(r.idNo, 10, '統編/身分證'), bpad('0', 1, 'B2B通知方式'), bpad('', 40, 'B2B通知資料'), bpad('', 40, 'B2B聯絡人'),
+    bpad('2.收款人負擔', 12, '手續費'), bpad('0', 1, '整批多筆通知方式'), bpad('', 40, '整批多筆通知資料'),
+    bpad('', 10, '禁背'), bpad('', 25, '憑證識別碼'), bpad('', 20, '開票種類'), bpad('', 36, '銷帳編號'));
+}
+function singleLine(r) { // 單筆常用帳號 HNUSERACCT（每行 562 bytes）
+  return [].concat(bpad(r.idNo, 10, '統編/身分證'), bpad('TWD', 3, '幣別'), bpad(r.bank3 + r.branch4, 7, '解款行'), bpad(r.acct, 20, '帳號'),
+    bpad(r.name, 80, '戶名'), bpad('0', 1, '通知方式'), bpad('', 40, '通知資料'), bpad('', 40, '群組'), bpad('勞報單 ' + r.code, 40, '備註'),
+    bpad('2', 1, '手續費'), bpad('', 562 - 242, '保留欄'));
+}
+function datLine(p, ymd, r) { // 整批付款 .DAT（每行 358 bytes）
+  const bank = r.bank3 === '008' ? '0080000' : r.bank3 + r.branch4;
+  const line = [].concat(bpad(p.payAcct, 12, '付款帳號'), bpad(ymd, 8, '付款日期'), bpad(p.branch, 4, '付款分行'), bpad(p.payerId, 10, '付款人ID'),
+    bpad(bank, 7, '解款行'), bpad(r.acct, 16, '收款人帳號'), bpad(r.name, 80, '收款人戶名'), numPad(r.net, 13, '金額'),
+    bpad(p.payerName, 80, '付款人戶名'), bpad('', 36, '銷帳編號'), bpad(r.idNo, 10, '收款人ID'), bpad('0', 1, '通知方式'),
+    bpad('', 40, '通知資訊'), bpad('', 40, '附言'), bpad('2', 1, '手續費'));
+  if (line.length !== 358) throw new Error('長度錯誤：' + line.length + ' bytes（應為 358）');
+  return line;
+}
+function bankCheck(r, kind) {
+  const e = [];
+  if (!r.name) e.push('戶名是空的');
+  if (!/^\d{3}$/.test(r.bank3)) e.push('銀行代碼應為 3 碼數字：' + r.bank3);
+  if (kind !== 'single' && !(kind === 'dat' && r.bank3 === '008') && !/^\d{4}$/.test(r.branch4)) e.push('沒有 4 碼分行代碼（整批需要 7 碼解款行）');
+  const max = kind === 'batch' ? 14 : kind === 'dat' ? 16 : 20;
+  if (!/^\d+$/.test(r.acct) || r.acct.length > max) e.push('帳號只能是數字、最多 ' + max + ' 碼：' + r.acct);
+  if (kind !== 'single' && !(r.idNo.length === 8 || r.idNo.length === 10)) e.push('統編/身分證應為 8 或 10 碼：' + (r.idNo || '（空白）'));
+  if (kind === 'dat' && !(r.net > 0)) e.push('金額需大於 0');
+  if (r.acctIsNum) e.push('帳號被試算表存成數字，開頭的 0 可能不見了，請先和存摺封面核對並修正主檔');
+  return e;
+}
+function saveBytes(name, lines) {
+  const out = []; lines.forEach(l => { for (const b of l) out.push(b); out.push(0x0d, 0x0a); });
+  const url = URL.createObjectURL(new Blob([new Uint8Array(out)], { type: 'application/octet-stream' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function bankFile(kind, b) {
+  const ids = selIds(); $('bkErr').textContent = ''; $('bkMsg').innerHTML = '';
+  if (!ids.length) { $('bkErr').textContent = '請先勾選案件。'; return; }
+  let ymd = '';
+  if (kind === 'dat') {
+    if (!$('bkDate').value) { $('bkErr').textContent = '請先選轉帳日。'; return; }
+    ymd = $('bkDate').value.replace(/-/g, '');
+  }
+  const t = b.textContent; b.disabled = true; b.textContent = '產生中…';
+  call('staffBankRows', [SESS, ids, kind], res => {
+    b.disabled = false; b.textContent = t;
+    const fail = res.fail.slice(), lines = [], seen = {}, used = [];
+    let total = 0;
+    res.rows.forEach(r => {
+      const key = r.bank3 + r.branch4 + '-' + r.acct;
+      if (kind !== 'dat' && seen[key]) return; // 常用帳號同一帳戶只要一筆
+      const errs = bankCheck(r, kind);
+      if (kind === 'dat' && !r.inBatch) errs.length || fail.push(r.id + ' ' + r.kolName + '：系統沒有「已匯入整批常用」的紀錄，若網銀整批常用裡沒有這個帳號，上傳會被退件');
+      if (errs.length) { fail.push(r.id + ' ' + r.kolName + '：' + errs.join('；')); return; }
+      try { lines.push(kind === 'batch' ? custeditLine(r) : kind === 'single' ? singleLine(r) : datLine(res.payer, ymd, r)); }
+      catch (e) { fail.push(r.id + ' ' + r.kolName + '：' + e.message); return; }
+      seen[key] = true; used.push(r); total += r.net;
+    });
+    if (!lines.length) { $('bkMsg').innerHTML = '<div class="err">沒有可以產生的資料。</div>' + bkFail(fail); return; }
+    const d = isoToday().replace(/-/g, '');
+    const name = kind === 'batch' ? 'CUSTEDIT_勞報單_' + d + '.txt' : kind === 'single' ? 'HNUSERACCT_勞報單_' + d + '.txt' : '勞報單整批付款_' + ymd + '.DAT';
+    saveBytes(name, lines);
+    const how = kind === 'batch' ? '到「整批編輯軟體 → 基本資料 → 常用帳號 → 匯入」。匯入後請確認原本的常用帳號都還在、筆數有增加，再回來按「已匯入整批常用」。'
+      : kind === 'single' ? '到網銀「單筆常用帳號 → 匯入」。匯入後回來按「已匯入單筆常用」。'
+      : '轉帳日 ' + $('bkDate').value + '，共 ' + used.length + ' 筆、合計 ' + fmt(total) + '。上傳網銀並放行後，回來按「已設定整批預約」。';
+    $('bkMsg').innerHTML = '<div class="ok">✓ 已下載 ' + esc(name) + '（' + used.length + ' 筆）。' + esc(how) + '</div>' + bkFail(fail);
+  }, m => { b.disabled = false; b.textContent = t; $('bkErr').textContent = m; });
+}
+$('dlBatch').onclick = () => bankFile('batch', $('dlBatch'));
+$('dlSingle').onclick = () => bankFile('single', $('dlSingle'));
+$('dlDat').onclick = () => bankFile('dat', $('dlDat'));
+async function bankMark(kind, b) {
+  const ids = selIds(); $('bkErr').textContent = ''; $('bkMsg').innerHTML = '';
+  if (!ids.length) { $('bkErr').textContent = '請先勾選案件。'; return; }
+  const label = kind === 'single' ? '單筆' : '整批';
+  if (!await ask({ title: '已匯入' + label + '常用帳號', msg: '確定已在網銀匯入這 ' + ids.length + ' 件合作方的帳號，而且匯入成功？\n之後帳戶如果改了，會自動變回「未加入」。', ok: '確定' })) return;
+  b.disabled = true;
+  call('staffBankMark', [SESS, ids, kind], r => {
+    b.disabled = false;
+    $('bkMsg').innerHTML = '<div class="ok">✓ ' + r.done.length + ' 件已標記為「已在' + label + '常用」。</div>' + bkFail(r.fail);
+    loadPay(true);
+  }, m => { b.disabled = false; $('bkErr').textContent = m; });
+}
+$('mkBatch').onclick = () => bankMark('batch', $('mkBatch'));
+$('mkSingle').onclick = () => bankMark('single', $('mkSingle'));
+async function reserve(mode, b) {
+  const ids = selIds(); $('bkErr').textContent = ''; $('bkMsg').innerHTML = '';
+  if (!ids.length) { $('bkErr').textContent = '請先勾選案件。'; return; }
+  const dv = $('bkDate').value;
+  if (!dv) { $('bkErr').textContent = '請先選轉帳日。'; return; }
+  const sel = PAY.filter(x => PSEL.has(x.id));
+  const again = sel.filter(x => x.reserveIso);
+  if (!await ask({ title: '已設定' + mode + '預約轉帳', msg: sel.length + ' 件，合計 ' + fmt(sel.reduce((s, x) => s + x.net, 0)) + '\n轉帳日：' + dv +
+    (again.length ? '\n\n其中 ' + again.length + ' 件之前已預約，會改成新的日期並再通知一次。' : '') +
+    '\n\n確認網銀已經設定好了？系統會寄信告訴每位合作方預約日期與金額。', ok: '確認並通知' })) return;
+  b.disabled = true;
+  call('staffReserve', [SESS, ids, mode, dv], r => {
+    b.disabled = false;
+    const mailed = r.done.filter(x => x.mailed).length;
+    $('bkMsg').innerHTML = '<div class="ok">✓ ' + r.done.length + ' 件已記錄為「' + mode + '預約 ' + esc(dv) + '」，已寄通知給 ' + mailed + ' 位合作方。</div>' + bkFail(r.fail);
+    PSEL.clear(); loadPay(true);
+  }, m => { b.disabled = false; $('bkErr').textContent = m; });
+}
+$('rsSingle').onclick = () => reserve('單筆', $('rsSingle'));
+$('rsBatch').onclick = () => reserve('整批', $('rsBatch'));
+$('paySelBtn').onclick = async () => {
+  $('bkErr').textContent = ''; $('bkMsg').innerHTML = '';
+  const sel = PAY.filter(x => PSEL.has(x.id));
+  if (!sel.length) { $('bkErr').textContent = '請先勾選案件。'; return; }
+  const noRs = sel.filter(x => !x.reserveIso);
+  if (noRs.length) { $('bkErr').textContent = '這些還沒設定預約，請在卡片上個別填付款日：' + noRs.map(x => x.kolName).join('、'); return; }
+  const future = sel.filter(x => x.reserveIso > isoToday());
+  if (!await ask({ title: '標記已付款', msg: sel.map(x => x.kolName + '　' + fmt(x.net) + '　' + x.reserveIso).join('\n') +
+    (future.length ? '\n\n⚠ 有 ' + future.length + ' 件的轉帳日還沒到，確定銀行已經扣款了嗎？' : '') + '\n\n只更新系統狀態，不會再寄信給合作方。', ok: '確認已付款' })) return;
+  const b = $('paySelBtn'); b.disabled = true;
+  const ok = [], fail = [];
+  for (const x of sel) {
+    await new Promise(res => call('staffPay', [SESS, x.id, x.reserveIso], () => { ok.push(x.id); res(); }, m => { fail.push(x.id + '：' + m); res(); }));
+  }
+  b.disabled = false;
+  $('bkMsg').innerHTML = '<div class="ok">✓ ' + ok.length + ' 件已標記為已付款。</div>' + bkFail(fail);
+  ok.forEach(id => { const c = D.cases.find(k => k.id === id); const x = sel.find(k => k.id === id); if (c) { c.status = '已付款'; c.paid = x.reserveIso.replace(/-/g, '/'); } PSEL.delete(id); });
+  loadPay(true);
+};
 function payCard(x) {
   const el = document.createElement('div'); el.className = 'card';
   const today = new Date(); const ds = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-  el.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px"><b>' + esc(x.kolName) + '｜' + esc(x.project) + '</b><b>' + fmt(x.net) + '</b></div>' +
+  el.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="paySel" data-id="' + esc(x.id) + '"' + (x.selfInvolved ? ' disabled title="你審核或立帳過這件，不能付款"' : '') + ' style="margin-top:5px"><b>' + esc(x.kolName) + '｜' + esc(x.project) + '</b></label><b>' + fmt(x.net) + '</b></div>' +
     '<div class="hint" style="margin:0">' + esc(x.id) + '　傳票 ' + esc(x.voucherNo) + (x.payDate ? '　預計匯款 ' + esc(x.payDate) : '') + '</div>' +
+    '<div class="hint" style="margin:2px 0 0">華銀常用帳號：整批 ' + (x.inBatch ? '✓' : '—') + '　單筆 ' + (x.inSingle ? '✓' : '—') + '</div>' +
+    (x.reserveIso ? '<div class="ok" style="margin-top:6px">已設定' + esc(x.reserveMode) + '預約轉帳：' + esc(x.reserveText) + (x.reserveBy ? '（' + esc(x.reserveBy) + '）' : '') + '　<button class="ghost unRs">取消預約</button></div>' : '') +
     '<dl class="kv" style="margin-top:8px"><dt>戶名</dt><dd>' + esc(x.holder) + '</dd>' +
     '<dt>銀行</dt><dd><span class="mono">' + esc(x.bankCode) + '</span> ' + esc(x.bankName) + '　' + esc(x.branch) + (x.branchCode ? '（<span class="mono">' + esc(x.branchCode) + '</span>）' : '') + '</dd>' +
     '<dt>帳號</dt><dd class="mono">' + esc(x.account) + (x.hasBook ? '　<button class="ghost bookBtn">看存摺封面</button>' : '') + '</dd></dl>' +
     (x.warn ? '<div class="warnline">⚠ ' + esc(x.warn) + '</div>' : '') + '<div class="rowact"></div><div class="err"></div>';
   const act = el.querySelector('.rowact'), err = el.querySelector('.err');
   const bb = el.querySelector('.bookBtn'); if (bb) bb.onclick = () => openFile(x.id, 'passbook', bb, err);
-  if (x.selfInvolved) { act.innerHTML = '<span class="hint">你是這件的審核人或立帳人，付款要由其他出納同仁做。</span>'; return el; }
-  const inp = document.createElement('input'); inp.type = 'date'; inp.value = ds;
+  const cb = el.querySelector('.paySel'); cb.checked = PSEL.has(x.id);
+  cb.onchange = () => { if (cb.checked) PSEL.add(x.id); else PSEL.delete(x.id); paySelInfo(); };
+  const ur = el.querySelector('.unRs');
+  if (ur) ur.onclick = async () => {
+    const r = await ask({ title: '取消預約轉帳', msg: '請先在網銀取消這筆預約（或確認已經取消），系統這邊才會清掉預約紀錄。\n要改日期的話，取消後重新勾選並按「已設定預約」，系統會寄新日期給合作方。\n原因：', input: true, required: true, ok: '取消預約', danger: true });
+    if (!r) return;
+    ur.disabled = true;
+    call('staffUnreserve', [SESS, x.id, r], () => loadPay(), m => { ur.disabled = false; err.textContent = m; });
+  };
+  if (x.selfInvolved) {
+    act.innerHTML = '<div class="warnline" style="font-size:14px">⚠ 你是這件的' + esc(x.selfRoles) + '。依內控規定，審核或立帳的人不能再付款，所以這裡不顯示付款欄位。<br>' +
+      (x.otherCashiers && x.otherCashiers.length ? '請由其他出納同仁付款：' + esc(x.otherCashiers.join('、')) + '。' : '「設定」的出納名單只有你一個人，請在名單加上另一位出納同仁。') + '</div>';
+    return el;
+  }
+  const inp = document.createElement('input'); inp.type = 'date'; inp.value = x.reserveIso || ds;
   const b = document.createElement('button'); b.className = 'primary'; b.textContent = '已付款';
   act.appendChild(inp); act.appendChild(b);
   b.onclick = async () => {
     if (!inp.value) { err.textContent = '請選付款日'; return; }
-    if (!await ask({ title: '確認已付款', msg: x.kolName + '　' + fmt(x.net) + '\n付款日：' + inp.value + '\n系統會寄付款通知給合作方。', ok: '確認' })) return;
+    if (!await ask({ title: '確認已付款', msg: x.kolName + '　' + fmt(x.net) + '\n付款日：' + inp.value + (x.reserveIso ? '\n已預約的案件只更新狀態，不會再寄信給合作方。' : '\n系統會寄付款通知給合作方。'), ok: '確認' })) return;
     b.disabled = true; err.textContent = '';
     call('staffPay', [SESS, x.id, inp.value], () => {
-      el.innerHTML = '<div class="ok">✓ ' + esc(x.id) + ' ' + esc(x.kolName) + ' 已付款（' + esc(inp.value) + '），已通知合作方。</div>';
+      el.innerHTML = '<div class="ok">✓ ' + esc(x.id) + ' ' + esc(x.kolName) + ' 已付款（' + esc(inp.value) + '）' + (x.reserveIso ? '。' : '，已通知合作方。') + '</div>';
       const c = D.cases.find(k => k.id === x.id); if (c) { c.status = '已付款'; c.paid = inp.value.replace(/-/g, '/'); }
     }, m => { b.disabled = false; err.textContent = m; });
   };
