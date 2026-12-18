@@ -125,7 +125,7 @@
         <div class="rowact"><span class="hint">轉帳日</span><input type="date" id="bkDate" style="flex:0 0 auto"><button class="ghost" id="dlDat">整批付款檔（.DAT）</button></div>
         <div class="hint" style="margin-top:8px">③ 網銀設定好後回來回填，系統會寄信告訴合作方預約日期與金額</div>
         <div class="rowact"><button class="primary" id="rsSingle">已設定單筆預約</button><button class="primary" id="rsBatch">已設定整批預約</button></div>
-        <div class="hint" style="margin-top:8px">④ 轉帳日確認已扣款後：<button class="ghost" id="paySelBtn">勾選的標記已付款</button>（付款日用各件的預約轉帳日；已預約的不會再寄信給合作方）</div>
+        <div class="hint" style="margin-top:8px">④ 轉帳日確認已扣款後：<button class="ghost" id="paySelBtn">勾選的標記已付款</button>（付款日用各件的預約轉帳日；只更新系統狀態，不寄信）</div>
         <div class="err" id="bkErr"></div><div id="bkMsg"></div>
       </div>
       <div id="payList"></div>
@@ -388,7 +388,7 @@ function fillBody(box, c) {
     call('staffUnbook', [SESS, c.id, r], replace, m => { b.disabled = false; err.textContent = m; });
   });
   if (c.canUnpay) btn('取消付款', 'danger', async b => {
-    const r = await ask({ title: '取消付款', msg: '付款日 ' + (c.paid || '') + '\n取消後回到「已立帳待付款」。合作方已經收到的付款通知信不會收回，如果款項其實沒匯出，請另外聯絡合作方。\n原因：', input: true, required: true, ok: '取消付款', danger: true });
+    const r = await ask({ title: '取消付款', msg: '付款日 ' + (c.paid || '') + '\n取消後回到「已立帳待付款」。合作方頁面會改回「處理中」。\n原因：', input: true, required: true, ok: '取消付款', danger: true });
     if (!r) return;
     b.disabled = true;
     call('staffUnpay', [SESS, c.id, r], replace, m => { b.disabled = false; err.textContent = m; });
@@ -753,7 +753,7 @@ $('paySelBtn').onclick = async () => {
   if (noRs.length) { $('bkErr').textContent = '這些還沒設定預約，請在卡片上個別填付款日：' + noRs.map(x => x.kolName).join('、'); return; }
   const future = sel.filter(x => x.reserveIso > isoToday());
   if (!await ask({ title: '標記已付款', msg: sel.map(x => x.kolName + '　' + fmt(x.net) + '　' + x.reserveIso).join('\n') +
-    (future.length ? '\n\n⚠ 有 ' + future.length + ' 件的轉帳日還沒到，確定銀行已經扣款了嗎？' : '') + '\n\n只更新系統狀態，不會再寄信給合作方。', ok: '確認已付款' })) return;
+    (future.length ? '\n\n⚠ 有 ' + future.length + ' 件的轉帳日還沒到，確定銀行已經扣款了嗎？' : '') + '\n\n只更新系統狀態，不寄信給合作方。', ok: '確認已付款' })) return;
   const b = $('paySelBtn'); b.disabled = true;
   const ok = [], fail = [];
   for (const x of sel) {
@@ -796,10 +796,10 @@ function payCard(x) {
   act.appendChild(inp); act.appendChild(b);
   b.onclick = async () => {
     if (!inp.value) { err.textContent = '請選付款日'; return; }
-    if (!await ask({ title: '確認已付款', msg: x.kolName + '　' + fmt(x.net) + '\n付款日：' + inp.value + (x.reserveIso ? '\n已預約的案件只更新狀態，不會再寄信給合作方。' : '\n系統會寄付款通知給合作方。'), ok: '確認' })) return;
+    if (!await ask({ title: '確認已付款', msg: x.kolName + '　' + fmt(x.net) + '\n付款日：' + inp.value + '\n只更新系統狀態，不寄信給合作方。', ok: '確認' })) return;
     b.disabled = true; err.textContent = '';
     call('staffPay', [SESS, x.id, inp.value], () => {
-      el.innerHTML = '<div class="ok">✓ ' + esc(x.id) + ' ' + esc(x.kolName) + ' 已付款（' + esc(inp.value) + '）' + (x.reserveIso ? '。' : '，已通知合作方。') + '</div>';
+      el.innerHTML = '<div class="ok">✓ ' + esc(x.id) + ' ' + esc(x.kolName) + ' 已付款（' + esc(inp.value) + '）。</div>';
       const c = D.cases.find(k => k.id === x.id); if (c) { c.status = '已付款'; c.paid = inp.value.replace(/-/g, '/'); }
     }, m => { b.disabled = false; err.textContent = m; });
   };
