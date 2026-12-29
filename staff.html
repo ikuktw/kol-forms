@@ -140,7 +140,7 @@
         <p class="hint">次月 10 日前繳扣繳稅款，次月底前繳補充保費。</p>
       </div>
       <div id="repYear">
-        <label class="f">年度各類所得清單（給會計師申報扣繳憑單）</label>
+        <label class="f">年度各類所得申報明細（Excel，格式同會計師樣本）</label>
         <div class="rep"><input type="tel" id="repY" inputmode="numeric" maxlength="4"><button class="primary" id="repYBtn">下載</button></div>
         <p class="hint">⚠ 內含完整身分證號與地址，交給會計師後請刪除檔案。</p>
       </div>
@@ -512,12 +512,80 @@ function downloadCsv(name, rows) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
+/* ---------- Excel（.xlsx）下載：年度申報明細，格式比照會計師樣本 ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) { // files: [{name, data(string)}]，不壓縮的 zip
+  const enc = new TextEncoder(), parts = [], cen = [];
+  let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const head = [].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+    parts.push(new Uint8Array([0x50, 0x4b, 3, 4].concat(head)), name, data);
+    cen.push(new Uint8Array([0x50, 0x4b, 1, 2].concat(u16(20), head, u16(0), u16(0), u16(0), u32(0), u32(off))), name);
+    off += 30 + name.length + data.length;
+  });
+  const cenLen = cen.reduce((n, x) => n + x.length, 0);
+  return new Blob(parts.concat(cen, [new Uint8Array([0x50, 0x4b, 5, 6].concat(u16(0), u16(0), u16(files.length), u16(files.length), u32(cenLen), u32(off), u16(0)))]),
+    { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function xesc(v) { return String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ''); }
+function colName(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - 1 - m) / 26; } return s; }
+// rows: [[{v, s}]]；s 樣式：0 一般 1 標題 2 表頭 3 文字 4 金額
+function sheetXml(rows, widths, heights, merge) {
+  const cols = widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('');
+  const body = rows.map((r, ri) => '<row r="' + (ri + 1) + '"' + (heights[ri] ? ' ht="' + heights[ri] + '" customHeight="1"' : '') + '>' +
+    r.map((c, ci) => {
+      const ref = colName(ci) + (ri + 1), st = ' s="' + (c.s || 0) + '"';
+      if (c.v === '' || c.v == null) return '<c r="' + ref + '"' + st + '/>';
+      if (typeof c.v === 'number') return '<c r="' + ref + '"' + st + '><v>' + c.v + '</v></c>';
+      return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xesc(c.v) + '</t></is></c>';
+    }).join('') + '</row>').join('');
+  return '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    '<cols>' + cols + '</cols><sheetData>' + body + '</sheetData>' + (merge ? '<mergeCells count="1"><mergeCell ref="' + merge + '"/></mergeCells>' : '') + '</worksheet>';
+}
+function downloadXlsx(name, x) {
+  const n = x.header.length;
+  const main = [[{ v: x.title, s: 1 }].concat(new Array(n - 1).fill({ v: '', s: 1 })), x.header.map(h => ({ v: h, s: 2 }))]
+    .concat(x.rows.map(r => r.map((v, i) => ({ v: v, s: i >= 6 && i <= 12 ? 4 : 3 }))));
+  const W1 = [11.875, 16, 12.25, 29.75, 12.625, 45.625, 12.5, 10.75, 12.5, 9.5, 9.5, 9.5, 11, 24];
+  const det = [[{ v: '申報代號明細（扣繳憑單用）', s: 1 }].concat(new Array(x.detail[0].length - 1).fill({ v: '', s: 1 })), x.detail[0].map(h => ({ v: h, s: 2 }))]
+    .concat(x.detail.slice(1).map(r => r.map((v, i) => ({ v: v, s: i >= 7 && i <= 10 ? 4 : 3 }))));
+  const W2 = [12, 14, 14, 16, 10, 40, 6, 12, 10, 14, 12, 12, 18];
+  const styles = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0;[Red]\\-&quot;$&quot;#,##0"/></numFmts>' +
+    '<fonts count="2"><font><sz val="12"/><name val="新細明體"/><family val="1"/><charset val="136"/></font><font><sz val="18"/><name val="新細明體"/><family val="1"/><charset val="136"/></font></fonts>' +
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+    '<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const blob = zipStore([
+    { name: '[Content_Types].xml', data: '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+    { name: '_rels/.rels', data: '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { name: 'xl/workbook.xml', data: '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="工作表1" sheetId="1" r:id="rId1"/><sheet name="申報代號明細" sheetId="2" r:id="rId2"/></sheets></workbook>' },
+    { name: 'xl/_rels/workbook.xml.rels', data: '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+    { name: 'xl/styles.xml', data: styles },
+    { name: 'xl/worksheets/sheet1.xml', data: sheetXml(main, W1, { 0: 25.5, 1: 49.5 }, 'A1:' + colName(n - 1) + '1') },
+    { name: 'xl/worksheets/sheet2.xml', data: sheetXml(det, W2, { 0: 25.5, 1: 33 }, 'A1:' + colName(x.detail[0].length - 1) + '1') },
+  ]);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name + '.xlsx';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
 function report(kind, period, btn, errBox) {
   btn.disabled = true; if (errBox) errBox.textContent = '';
   call('staffReport', [SESS, kind, period], r => {
     btn.disabled = false;
     if (r.rows.length <= 1) { ask({ title: '沒有資料', msg: '這個期間沒有符合的資料。', noCancel: true, ok: '知道了' }); return; }
-    downloadCsv(r.name, r.rows);
+    if (r.xlsx) downloadXlsx(r.name, r.xlsx); else downloadCsv(r.name, r.rows);
   }, m => { btn.disabled = false; if (errBox) errBox.textContent = m; else ask({ title: '發生錯誤', msg: m, noCancel: true, ok: '知道了' }); });
 }
 (function () {
